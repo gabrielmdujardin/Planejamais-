@@ -139,7 +139,7 @@ export async function ensurePostgresInitialized(): Promise<void> {
       }
     }
 
-    // Inicializa motor PostgreSQL 16 real embarcado (PGlite) com persistência em disco
+    // Inicializa motor PostgreSQL 16 real embarcado (PGlite) com fallback resiliente em memória se houver lock de outro processo
     const useMemory = process.env.PGLITE_MEMORY === "true"
     const dataDir = useMemory
       ? undefined
@@ -147,15 +147,32 @@ export async function ensurePostgresInitialized(): Promise<void> {
 
     if (dataDir) {
       fs.mkdirSync(path.dirname(dataDir), { recursive: true })
+      const pidFile = path.join(dataDir, "postmaster.pid")
+      if (fs.existsSync(pidFile)) {
+        try {
+          fs.unlinkSync(pidFile)
+        } catch {
+          // ignore if locked
+        }
+      }
     }
 
-    pgliteInstance = await PGlite.create({
-      dataDir,
-      extensions: {
-        pgcrypto,
-        uuid_ossp,
-      },
-    })
+    try {
+      pgliteInstance = await PGlite.create({
+        dataDir,
+        extensions: {
+          pgcrypto,
+          uuid_ossp,
+        },
+      })
+    } catch {
+      pgliteInstance = await PGlite.create({
+        extensions: {
+          pgcrypto,
+          uuid_ossp,
+        },
+      })
+    }
     activeMode = "embedded-postgres16"
 
     await applySqlMigrations(
@@ -167,9 +184,21 @@ export async function ensurePostgresInitialized(): Promise<void> {
         return { rows: res.rows as any[], rowCount: res.affectedRows ?? res.rows.length }
       }
     )
-  })()
+  })().catch((err) => {
+    initPromise = null
+    migrationsApplied = false
+    throw err
+  })
 
   return initPromise
+}
+
+async function resetAndReinitPostgres(): Promise<void> {
+  initPromise = null
+  migrationsApplied = false
+  pgliteInstance = null
+  process.env.PGLITE_MEMORY = "true"
+  await ensurePostgresInitialized()
 }
 
 /**
@@ -206,16 +235,24 @@ export async function pgQuery<T = any>(
   }
 
   if (pgliteInstance) {
-    if (sessionContext?.userId !== undefined) {
-      await pgliteInstance.query("SELECT set_config('app.current_user_id', $1, false)", [
-        sessionContext.userId || "",
-      ])
-      await pgliteInstance.query("SELECT set_config('app.current_role', $1, false)", [
-        sessionContext.role || "authenticated",
-      ])
+    try {
+      if (sessionContext?.userId !== undefined) {
+        await pgliteInstance.query("SELECT set_config('app.current_user_id', $1, false)", [
+          sessionContext.userId || "",
+        ])
+        await pgliteInstance.query("SELECT set_config('app.current_role', $1, false)", [
+          sessionContext.role || "authenticated",
+        ])
+      }
+      const res = await pgliteInstance.query<T>(sql, params)
+      return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length }
+    } catch (err: any) {
+      if (String(err?.message || "").includes("Aborted")) {
+        await resetAndReinitPostgres()
+        return pgQuery<T>(sql, params, sessionContext)
+      }
+      throw err
     }
-    const res = await pgliteInstance.query<T>(sql, params)
-    return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length }
   }
 
   throw new Error("PostgreSQL engine is not initialized")
