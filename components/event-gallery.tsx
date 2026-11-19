@@ -239,8 +239,8 @@ export default function EventGallery({
           {canUpload && (
             <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-emerald-600 hover:bg-emerald-700">
-                  <Plus className="h-4 w-4 mr-2" />
+                <Button size="sm">
+                  <Plus className="h-4 w-4 mr-1.5" />
                   Adicionar fotos
                 </Button>
               </DialogTrigger>

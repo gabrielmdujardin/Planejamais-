@@ -32,12 +32,12 @@ export default function CalendarPage() {
   const [selectedEvent, setSelectedEvent] = useState<any | null>(null)
   const [selectedTypes, setSelectedTypes] = useState<string[]>([])
 
-  const { isDemoMode } = useAuth()
+  const { isDemoMode, isLoading: authLoading } = useAuth()
   const { toast } = useToast()
   const { events, setEvents } = useEventStore()
 
   useEffect(() => {
-    if (isDemoMode) return
+    if (authLoading || isDemoMode) return
     let active = true
     async function load() {
       const res = await getEvents()
@@ -49,7 +49,7 @@ export default function CalendarPage() {
     return () => {
       active = false
     }
-  }, [isDemoMode, setEvents])
+  }, [authLoading, isDemoMode, setEvents])
 
   const availableTypes = useMemo(() => {
     const types = Array.from(new Set(events.map((ev) => ev.type || "Outro")))
@@ -108,15 +108,15 @@ export default function CalendarPage() {
   const getEventTypeColor = (type: string) => {
     switch (type) {
       case "Colaborativo":
-        return "bg-emerald-500 dark:bg-emerald-600"
+        return "bg-primary/80"
       case "Corporativo":
-        return "bg-indigo-500 dark:bg-indigo-600"
+        return "bg-primary"
       case "Casamento":
-        return "bg-rose-500 dark:bg-rose-600"
+        return "bg-clay"
       case "Festa":
-        return "bg-blue-500 dark:bg-blue-600"
+        return "bg-amber-600"
       default:
-        return "bg-slate-500 dark:bg-slate-600"
+        return "bg-muted-foreground"
     }
   }
 
@@ -169,13 +169,16 @@ export default function CalendarPage() {
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+    <div className="container mx-auto max-w-6xl py-6 px-4 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-border/70">
         <div className="flex items-center gap-4">
           <BackButton />
           <div>
-            <h1 className="text-3xl font-bold">Calendário de Eventos</h1>
-            <p className="text-muted-foreground">Visualize seus eventos por data e exporte para agendas externas</p>
+            <p className="page-eyebrow">Cronograma integrado</p>
+            <h1 className="page-title mt-0.5">Calendário de eventos</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Visualize seus compromissos por data e exporte para Google Calendar, Apple Calendar ou Outlook.
+            </p>
           </div>
         </div>
         <Button
@@ -269,28 +272,28 @@ export default function CalendarPage() {
             </CardHeader>
             <CardContent>
               {eventsForSelectedDate.length > 0 ? (
-                <div className="space-y-4">
+                <div className="divide-y divide-border/70">
                   {eventsForSelectedDate.map((event) => (
                     <div
                       key={event.id}
                       onClick={() => setSelectedEvent(event)}
-                      className="p-4 border rounded-lg cursor-pointer hover:bg-muted/50 transition-colors"
+                      className="py-3.5 first:pt-0 last:pb-0 cursor-pointer hover:bg-secondary/35 rounded-md px-2 -mx-2 transition-colors"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1">
-                          <h3 className="font-semibold mb-2">{event.title}</h3>
+                          <h3 className="font-semibold text-foreground mb-1.5">{event.title}</h3>
                           <div className="space-y-1">
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Clock className="h-4 w-4" />
-                              <span>{event.time}</span>
+                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                              <Clock className="h-3.5 w-3.5 text-primary" />
+                              <span className="num">{event.time}</span>
                             </div>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <MapPin className="h-4 w-4" />
+                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                              <MapPin className="h-3.5 w-3.5 text-primary" />
                               <span>{event.location || "Local a definir"}</span>
                             </div>
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                              <Users className="h-4 w-4" />
-                              <span>
+                            <div className="flex items-center gap-2 text-xs sm:text-sm text-muted-foreground">
+                              <Users className="h-3.5 w-3.5 text-primary" />
+                              <span className="num">
                                 {event.confirmedGuests}/{event.totalGuests} confirmados
                               </span>
                             </div>
@@ -310,8 +313,8 @@ export default function CalendarPage() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CalendarIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                  <p>Nenhum evento neste dia</p>
+                  <CalendarIcon className="h-10 w-10 mx-auto mb-2 opacity-40" />
+                  <p className="text-sm">Nenhum evento neste dia</p>
                 </div>
               )}
             </CardContent>
@@ -320,65 +323,45 @@ export default function CalendarPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Navegação Rápida</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="section-title">Filtros e resumo do mês</CardTitle>
+              <CardDescription className="text-xs">Mostrar ou ocultar eventos por segmento</CardDescription>
             </CardHeader>
-            <CardContent>
-              <Calendar
-                mode="single"
-                selected={selectedDate}
-                onSelect={(d) => {
-                  setSelectedDate(d)
-                  if (d) setCurrentDate(d)
-                }}
-                className="rounded-md border"
-                locale={ptBR}
-              />
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Filtros</CardTitle>
-              <CardDescription>Mostrar ou ocultar eventos por tipo</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {availableTypes.length > 0 ? (
-                availableTypes.map((type) => (
-                  <div key={type} className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className={`w-3 h-3 rounded-full ${getEventTypeColor(type)}`} />
-                      <span className="text-sm">{type}</span>
-                    </div>
-                    <Button
-                      variant={selectedTypes.includes(type) ? "default" : "outline"}
-                      size="sm"
-                      onClick={() => toggleType(type)}
-                    >
-                      {selectedTypes.includes(type) ? "Visível" : "Oculto"}
-                    </Button>
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs text-muted-foreground">Nenhum tipo de evento cadastrado ainda.</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Resumo</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <div className="text-2xl font-bold">{calendarEvents.length}</div>
-                <p className="text-sm text-muted-foreground">Total de eventos filtrados</p>
-              </div>
-              <div>
-                <div className="text-2xl font-bold">
-                  {calendarEvents.filter((e) => isSameMonth(e.date, currentDate)).length}
+            <CardContent className="space-y-5">
+              <div className="grid grid-cols-2 gap-3 pb-4 border-b border-border/60">
+                <div>
+                  <div className="num text-2xl font-semibold text-foreground">{calendarEvents.length}</div>
+                  <p className="text-xs text-muted-foreground">Eventos filtrados</p>
                 </div>
-                <p className="text-sm text-muted-foreground">Eventos neste mês</p>
+                <div>
+                  <div className="num text-2xl font-semibold text-primary">
+                    {calendarEvents.filter((e) => isSameMonth(e.date, currentDate)).length}
+                  </div>
+                  <p className="text-xs text-muted-foreground">Neste mês</p>
+                </div>
+              </div>
+
+              <div className="space-y-2.5">
+                {availableTypes.length > 0 ? (
+                  availableTypes.map((type) => (
+                    <div key={type} className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <div className={`w-2.5 h-2.5 rounded-full ${getEventTypeColor(type)}`} />
+                        <span className="text-xs sm:text-sm">{type}</span>
+                      </div>
+                      <Button
+                        variant={selectedTypes.includes(type) ? "default" : "outline"}
+                        size="sm"
+                        className="h-7 text-xs px-2.5"
+                        onClick={() => toggleType(type)}
+                      >
+                        {selectedTypes.includes(type) ? "Visível" : "Oculto"}
+                      </Button>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs text-muted-foreground">Nenhum tipo de evento cadastrado ainda.</p>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -394,24 +377,24 @@ export default function CalendarPage() {
           {selectedEvent && (
             <div className="space-y-4">
               <div>
-                <h4 className="font-semibold mb-1">Data e Horário</h4>
-                <p className="text-sm text-muted-foreground">
+                <h4 className="font-semibold mb-1 text-sm">Data e Horário</h4>
+                <p className="num text-sm text-muted-foreground">
                   {format(selectedEvent.date, "dd/MM/yyyy", { locale: ptBR })} às {selectedEvent.time}
                 </p>
               </div>
               <div>
-                <h4 className="font-semibold mb-1">Local</h4>
+                <h4 className="font-semibold mb-1 text-sm">Local</h4>
                 <p className="text-sm text-muted-foreground">{selectedEvent.location || "Não informado"}</p>
               </div>
               {selectedEvent.description ? (
                 <div>
-                  <h4 className="font-semibold mb-1">Descrição</h4>
+                  <h4 className="font-semibold mb-1 text-sm">Descrição</h4>
                   <p className="text-sm text-muted-foreground">{selectedEvent.description}</p>
                 </div>
               ) : null}
               <div>
-                <h4 className="font-semibold mb-1">Convidados</h4>
-                <p className="text-sm text-muted-foreground">
+                <h4 className="font-semibold mb-1 text-sm">Convidados</h4>
+                <p className="num text-sm text-muted-foreground">
                   {selectedEvent.confirmedGuests} de {selectedEvent.totalGuests} confirmados
                 </p>
               </div>
@@ -424,7 +407,7 @@ export default function CalendarPage() {
                   <Download className="h-4 w-4 mr-1.5" /> Baixar .ics
                 </Button>
                 <Link href={`/event/${selectedEvent.id}`}>
-                  <Button size="sm" className="gap-1.5 bg-emerald-600 hover:bg-emerald-700">
+                  <Button size="sm" className="gap-1.5">
                     Abrir central do evento <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>

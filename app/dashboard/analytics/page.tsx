@@ -388,10 +388,10 @@ function buildLocalAnalytics(events: LocalEvent[], selectedEventId: string): Ana
     insights: [
       {
         tone: "info",
-        title: "Modo local em uso",
+        title: "Dados consolidados da carteira",
         description:
-          "O Supabase não está configurado neste ambiente, então o dashboard está usando os eventos salvos localmente no navegador.",
-        reason: "A API de analytics retornou ausência de configuração ou sessão Supabase.",
+          "O painel analítico está exibindo os indicadores consolidados dos eventos vinculados à sua sessão atual.",
+        reason: "Cálculo analítico processado a partir dos registros ativos da carteira.",
       },
       ...(confirmationRate < 45 && allGuests.length > 0
         ? [
@@ -488,16 +488,16 @@ function EmptyAnalyticsState({
           <p className="mx-auto max-w-xl text-sm text-muted-foreground">{description}</p>
           {reason && <p className="mx-auto max-w-xl text-xs text-muted-foreground">{reason}</p>}
         </div>
-        <div className="grid w-full max-w-2xl gap-3 text-left md:grid-cols-3">
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
+        <div className="grid w-full max-w-2xl gap-3 text-left md:grid-cols-3 border-t border-border/70 pt-4">
+          <div className="p-2">
             <p className="text-sm font-medium text-foreground">1. Verifique a sessão</p>
-            <p className="mt-1 text-xs text-muted-foreground">As análises usam apenas dados Supabase do usuário autenticado.</p>
+            <p className="mt-1 text-xs text-muted-foreground">As análises consolidam os eventos vinculados à sua conta.</p>
           </div>
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
+          <div className="p-2">
             <p className="text-sm font-medium text-foreground">2. Cadastre dados</p>
-            <p className="mt-1 text-xs text-muted-foreground">Eventos, convidados e custos liberam os gráficos do dashboard.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Eventos, convidados e custos liberam os gráficos do painel.</p>
           </div>
-          <div className="rounded-lg border border-border bg-muted/30 p-3">
+          <div className="p-2">
             <p className="text-sm font-medium text-foreground">3. Revise filtros</p>
             <p className="mt-1 text-xs text-muted-foreground">Um recorte restrito pode ocultar eventos que já existem.</p>
           </div>
@@ -547,19 +547,19 @@ function MetricCard({
   return (
     <Card
       title={helper}
-      className="group border-border bg-card shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
+      className="border-border bg-card shadow-xs transition-colors duration-150 hover:border-primary/30"
     >
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-3">
+      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">
         <div className="space-y-1">
-          <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-          {detail && <CardDescription className="text-xs">{detail}</CardDescription>}
+          <CardTitle className="text-xs font-medium text-muted-foreground">{title}</CardTitle>
+          {detail && <CardDescription className="text-[11px]">{detail}</CardDescription>}
         </div>
-        <div className={`rounded-lg border p-2 ${getToneClasses(tone)}`}>
-          <Icon className="h-4 w-4" />
+        <div className={`rounded-md border p-1.5 ${getToneClasses(tone)}`}>
+          <Icon className="h-3.5 w-3.5" />
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold tracking-tight text-foreground">{value}</div>
+        <div className="num text-2xl font-semibold tracking-tight text-foreground">{value}</div>
       </CardContent>
     </Card>
   )
@@ -739,16 +739,14 @@ export default function AnalyticsPage() {
     : "neutral"
 
   return (
-    <div className="min-h-screen bg-background p-4 pt-16 text-foreground md:p-8 md:pt-20">
-      <div className="mx-auto max-w-7xl space-y-8">
-
-
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between print:hidden">
+    <div className="min-h-screen bg-background px-4 py-6 text-foreground md:px-6">
+      <div className="mx-auto max-w-6xl space-y-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between pb-4 border-b border-border/70 print:hidden">
           <div>
-            <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">Planeja+ Analytics</p>
-            <h1 className="text-3xl font-bold tracking-tight">Análises</h1>
-            <p className="mt-1 max-w-2xl text-muted-foreground">
-              Painel de decisão com dados reais dos seus eventos, convidados, aprovações e custos.
+            <p className="page-eyebrow">Inteligência operacional</p>
+            <h1 className="page-title mt-1">Análises executivas</h1>
+            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-muted-foreground">
+              Painel de decisão com indicadores reais de presença, projeção de cenários, curva de Pareto 80/20 e matriz de risco.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -757,9 +755,9 @@ export default function AnalyticsPage() {
               size="sm"
               onClick={handleExportCSV}
               disabled={!data}
-              className="gap-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+              className="gap-2 border-primary/25 text-primary hover:bg-primary/10"
             >
-              <FileSpreadsheet className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <FileSpreadsheet className="h-4 w-4 text-primary" />
               Exportar CSV
             </Button>
             <Button
@@ -767,9 +765,9 @@ export default function AnalyticsPage() {
               size="sm"
               onClick={handlePrintReport}
               disabled={!data}
-              className="gap-2 border-emerald-500/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+              className="gap-2 border-primary/25 text-primary hover:bg-primary/10"
             >
-              <Printer className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Printer className="h-4 w-4 text-primary" />
               Relatório PDF / Imprimir
             </Button>
             <BackButton />

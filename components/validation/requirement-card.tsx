@@ -171,7 +171,7 @@ export function RequirementCard({
           {/* Badge ID */}
           <div className="flex flex-col items-start gap-1">
             <span
-              className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-mono font-bold border ${categoryConfig.badgeClass}`}
+              className={`inline-flex items-center px-2.5 py-1 rounded text-xs font-mono font-bold ${categoryConfig.badgeClass}`}
             >
               {item.id}
             </span>

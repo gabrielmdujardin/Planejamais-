@@ -116,41 +116,46 @@ export default function ItemsList({ items, eventId }: ItemsListProps) {
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Gasto / Serviço</TableHead>
-            <TableHead>Fornecedor & Contrato</TableHead>
-            <TableHead>Categoria</TableHead>
-            <TableHead>Total</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Responsável(is)</TableHead>
-            <TableHead>Comprovante</TableHead>
-            <TableHead className="text-right">Ações</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => (
-            <TableRow key={item.id}>
-              <TableCell>
-                <div className="font-medium">{item.name}</div>
-                {item.description ? <div className="text-xs text-muted-foreground">{item.description}</div> : null}
-              </TableCell>
-              <TableCell>
-                {item.supplier ? (
-                  <div>
-                    <span className="font-medium text-foreground">{item.supplier}</span>
-                    {item.invoiceNumber ? (
-                      <span className="block text-xs text-muted-foreground">NF: {item.invoiceNumber}</span>
-                    ) : null}
-                  </div>
-                ) : (
-                  <span className="text-xs text-muted-foreground">-</span>
-                )}
-              </TableCell>
-              <TableCell>{item.category || "Geral"}</TableCell>
-              <TableCell className="font-semibold">R$ {Number(item.price || item.estimatedCost || 0).toFixed(2)}</TableCell>
-              <TableCell>{paymentBadge(item.paymentStatus)}</TableCell>
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <Table>
+          <TableHeader>
+            <TableRow className="bg-secondary/60 hover:bg-secondary/60">
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Gasto / Serviço</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Fornecedor & Contrato</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Categoria</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em] text-right">Valor Total</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Status</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Responsável</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em]">Comprovante</TableHead>
+              <TableHead className="font-mono text-[11px] uppercase tracking-[0.12em] text-right">Ações</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {items.map((item) => (
+              <TableRow key={item.id} className="hover:bg-secondary/35 transition-colors">
+                <TableCell>
+                  <div className="font-medium text-foreground">{item.name}</div>
+                  {item.description ? <div className="text-xs text-muted-foreground">{item.description}</div> : null}
+                </TableCell>
+                <TableCell>
+                  {item.supplier ? (
+                    <div>
+                      <span className="font-medium text-foreground">{item.supplier}</span>
+                      {item.invoiceNumber ? (
+                        <span className="num block text-xs text-muted-foreground">NF: {item.invoiceNumber}</span>
+                      ) : null}
+                    </div>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground">{item.category || "Geral"}</TableCell>
+                <TableCell className="num text-right font-semibold text-foreground">
+                  {new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(
+                    Number(item.price || item.estimatedCost || 0)
+                  )}
+                </TableCell>
+                <TableCell>{paymentBadge(item.paymentStatus)}</TableCell>
               <TableCell>
                 {item.assignedTo && item.assignedTo.length > 0 ? (
                   <div className="flex flex-wrap gap-1">
@@ -207,9 +212,10 @@ export default function ItemsList({ items, eventId }: ItemsListProps) {
                 </DropdownMenu>
               </TableCell>
             </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
 
       {/* Diálogo para editar item */}
       <EditItemDialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} item={editingItem} eventId={eventId} />

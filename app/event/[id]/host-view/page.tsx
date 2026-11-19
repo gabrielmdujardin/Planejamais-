@@ -170,95 +170,104 @@ export default function HostViewPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/50 dark:bg-slate-950/50">
-      <div className="border-b bg-background/80 backdrop-blur sticky top-0 z-20">
+    <div className="min-h-screen bg-background">
+      <div className="border-b border-border/70 bg-background/85 backdrop-blur sticky top-0 z-20">
         <div className="container mx-auto max-w-5xl px-4 py-3 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Badge
               variant="outline"
-              className="text-xs bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20"
+              className="text-xs bg-primary/10 text-primary border-primary/20"
             >
-              Modo Visualização do Anfitrião
+              Painel do Anfitrião
             </Badge>
             <span className="text-xs text-muted-foreground hidden sm:inline">Acompanhamento somente leitura</span>
           </div>
           <Button variant="outline" size="sm" onClick={handleCopyLink} className="gap-1.5 text-xs">
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? <Check className="h-3.5 w-3.5 text-primary" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? "Link Copiado" : "Compartilhar Painel"}
           </Button>
         </div>
       </div>
 
-      <div className="container mx-auto max-w-5xl px-4 py-8 space-y-6">
-        <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <div className="container mx-auto max-w-5xl px-4 py-6 space-y-6">
+        <div className="rounded-xl border border-border bg-card p-6">
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2 items-center">
-              <Badge className="bg-emerald-600 text-white">{event.type || "Evento"}</Badge>
+              <Badge className="bg-primary text-primary-foreground">{event.type || "Evento"}</Badge>
               <span className="text-xs text-muted-foreground">{terminology.hostLabel}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{event.title}</h1>
+            <h1 className="page-title">{event.title}</h1>
             {event.description && <p className="text-sm text-muted-foreground max-w-2xl">{event.description}</p>}
 
-            <div className="flex flex-wrap gap-4 pt-2 text-xs sm:text-sm text-muted-foreground border-t border-border/60">
+            <div className="flex flex-wrap gap-5 pt-2 text-xs sm:text-sm text-muted-foreground border-t border-border/60">
               <div className="flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <Calendar className="h-4 w-4 text-primary" />
                 <span>
                   {event.date} {event.time ? `às ${event.time}` : ""}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                <MapPin className="h-4 w-4 text-primary" />
                 <span>{event.location || event.address || "Local a confirmar"}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-          <Card className="p-4 flex flex-col justify-between">
-            <span className="text-xs text-muted-foreground">Total de {terminology.guestsLabel}</span>
+        <section
+          aria-label="Indicadores de presença do evento"
+          className="rounded-xl border border-border bg-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-border"
+        >
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+              Total de {terminology.guestsLabel}
+            </span>
             <div className="flex items-baseline justify-between mt-2">
-              <span className="text-2xl sm:text-3xl font-bold">{stats.total}</span>
+              <span className="num text-2xl sm:text-3xl font-semibold text-foreground">{stats.total}</span>
               <Users className="h-4 w-4 text-muted-foreground" />
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-4 flex flex-col justify-between border-emerald-500/20 bg-emerald-500/5">
-            <span className="text-xs text-emerald-800 dark:text-emerald-300 font-medium">Confirmados</span>
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-primary">Confirmados</span>
             <div className="flex items-baseline justify-between mt-2">
-              <span className="text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="num text-2xl sm:text-3xl font-semibold text-primary">
                 {stats.confirmedCount}
               </span>
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 text-primary" />
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-4 flex flex-col justify-between border-amber-500/20 bg-amber-500/5">
-            <span className="text-xs text-amber-800 dark:text-amber-300 font-medium">Aguardando Resposta</span>
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+              Aguardando Resposta
+            </span>
             <div className="flex items-baseline justify-between mt-2">
-              <span className="text-2xl sm:text-3xl font-bold text-amber-700 dark:text-amber-400">
+              <span className="num text-2xl sm:text-3xl font-semibold text-foreground">
                 {stats.pendingCount}
               </span>
-              <Clock className="h-4 w-4 text-amber-600" />
+              <Clock className="h-4 w-4 text-muted-foreground" />
             </div>
-          </Card>
+          </div>
 
-          <Card className="p-4 flex flex-col justify-between">
-            <span className="text-xs text-muted-foreground">Não comparecerão</span>
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+              Não comparecerão
+            </span>
             <div className="flex items-baseline justify-between mt-2">
-              <span className="text-2xl sm:text-3xl font-bold text-muted-foreground">{stats.declinedCount}</span>
+              <span className="num text-2xl sm:text-3xl font-semibold text-muted-foreground">{stats.declinedCount}</span>
               <XCircle className="h-4 w-4 text-muted-foreground" />
             </div>
-          </Card>
-        </div>
+          </div>
+        </section>
 
         <Card className="p-5">
           <div className="flex items-center justify-between text-sm mb-2">
             <span className="font-medium text-foreground">Taxa de Confirmação de Presença</span>
-            <span className="font-bold text-emerald-700 dark:text-emerald-400">{stats.rate}%</span>
+            <span className="num font-semibold text-primary">{stats.rate}%</span>
           </div>
-          <Progress value={stats.rate} className="h-2.5" />
-          <p className="text-xs text-muted-foreground mt-2">
+          <Progress value={stats.rate} className="h-2" />
+          <p className="num text-xs text-muted-foreground mt-2">
             {stats.confirmedCount} participante(s) confirmado(s) entre titulares e acompanhantes aprovados.
           </p>
         </Card>
@@ -266,17 +275,17 @@ export default function HostViewPage() {
         {Object.keys(stats.dietaryMap).length > 0 && (
           <Card className="p-5">
             <CardHeader className="p-0 pb-3 flex flex-row items-center gap-2">
-              <UtensilsCrossed className="h-4 w-4 text-emerald-600" />
-              <CardTitle className="text-base">Cardápio & Restrições Alimentares (Relatório Buffet)</CardTitle>
+              <UtensilsCrossed className="h-4 w-4 text-primary" />
+              <CardTitle className="section-title">Cardápio & Restrições Alimentares (Relatório Buffet)</CardTitle>
             </CardHeader>
             <div className="flex flex-wrap gap-2 pt-1">
               {Object.entries(stats.dietaryMap).map(([restriction, count]) => (
                 <div
                   key={restriction}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full border bg-muted text-xs"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full border border-border bg-secondary/70 text-xs"
                 >
                   <span className="font-medium">{restriction}:</span>
-                  <Badge variant="secondary" className="px-1.5 py-0 h-4 text-[10px]">
+                  <Badge variant="secondary" className="num px-1.5 py-0 h-4 text-[10px]">
                     {count} pessoa(s)
                   </Badge>
                 </div>
@@ -288,7 +297,7 @@ export default function HostViewPage() {
         <Card className="p-5">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
             <div>
-              <CardTitle className="text-base">Lista de Presenças Confirmadas</CardTitle>
+              <CardTitle className="section-title">Lista de Presenças Confirmadas</CardTitle>
               <p className="text-xs text-muted-foreground">Visualização nominal dos confirmados até o momento.</p>
             </div>
             <div className="relative w-full sm:w-64">
@@ -303,13 +312,13 @@ export default function HostViewPage() {
           </div>
 
           {filteredConfirmed.length > 0 ? (
-            <div className="divide-y border rounded-md max-h-80 overflow-y-auto bg-card text-xs">
+            <div className="divide-y divide-border/70 border-t border-border/70 max-h-80 overflow-y-auto text-xs">
               {filteredConfirmed.map((guest: any, idx: number) => (
-                <div key={guest.id || idx} className="p-3 flex items-center justify-between">
+                <div key={guest.id || idx} className="py-3 flex items-center justify-between">
                   <div>
                     <span className="font-semibold text-foreground text-sm block">{guest.name}</span>
                     {guest.department && (
-                      <span className="px-1.5 py-0.5 rounded bg-muted text-[10px] text-muted-foreground font-medium">
+                      <span className="px-1.5 py-0.5 rounded bg-secondary text-[10px] text-muted-foreground font-medium">
                         {guest.department}
                       </span>
                     )}

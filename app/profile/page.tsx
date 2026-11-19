@@ -74,32 +74,37 @@ export default function ProfilePage() {
     .substring(0, 2)
 
   return (
-    <div className="container mx-auto py-8 px-4 max-w-2xl">
-      <div className="mb-6 flex items-center gap-4">
+    <div className="container mx-auto py-6 px-4 max-w-2xl space-y-6">
+      <div className="flex items-center gap-4 pb-4 border-b border-border/70">
         <BackButton />
         <div>
-          <h1 className="text-3xl font-bold">Meu Perfil</h1>
-          <p className="text-gray-600 dark:text-gray-400">Gerencie suas informações pessoais</p>
+          <p className="page-eyebrow">Conta do organizador</p>
+          <h1 className="page-title mt-0.5">Meu perfil</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+            Dados cadastrais utilizados na emissão de convites e relatórios executivos.
+          </p>
         </div>
       </div>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="border-b border-border/60 pb-5">
           <div className="flex items-center gap-4">
-            <Avatar className="h-20 w-20">
-              <AvatarFallback className="bg-emerald-100 text-emerald-800 text-2xl">{initials}</AvatarFallback>
+            <Avatar className="h-16 w-16 ring-1 ring-border">
+              <AvatarFallback className="bg-secondary text-primary font-mono text-xl font-semibold">
+                {initials}
+              </AvatarFallback>
             </Avatar>
             <div>
-              <CardTitle>{name || "Usuário"}</CardTitle>
-              <p className="text-sm text-gray-600 dark:text-gray-400">{email}</p>
+              <CardTitle className="text-lg">{name || "Usuário"}</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground font-mono">{email}</p>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="space-y-5 pt-6">
           <div className="space-y-2">
-            <Label htmlFor="name">Nome Completo</Label>
+            <Label htmlFor="name">Nome completo</Label>
             <div className="relative">
-              <User className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <User className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="name"
                 placeholder="Seu nome"
@@ -113,7 +118,7 @@ export default function ProfilePage() {
           <div className="space-y-2">
             <Label htmlFor="email">E-mail</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="email"
                 type="email"
@@ -128,7 +133,7 @@ export default function ProfilePage() {
           <div className="space-y-2">
             <Label htmlFor="phone">Telefone</Label>
             <div className="relative">
-              <Phone className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Phone className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="phone"
                 type="tel"
@@ -141,12 +146,12 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="location">Localização</Label>
+            <Label htmlFor="location">Cidade e Estado</Label>
             <div className="relative">
-              <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <MapPin className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="location"
-                placeholder="Cidade, Estado"
+                placeholder="Ex: São Paulo, SP"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 className="pl-9"
@@ -154,9 +159,9 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <Button onClick={handleSave} disabled={isSubmitting} className="w-full bg-emerald-600 hover:bg-emerald-700">
+          <Button onClick={handleSave} disabled={isSubmitting} className="w-full">
             <Save className="mr-2 h-4 w-4" />
-            {isSubmitting ? "Salvando..." : "Salvar Alterações"}
+            {isSubmitting ? "Salvando..." : "Salvar alterações"}
           </Button>
         </CardContent>
       </Card>

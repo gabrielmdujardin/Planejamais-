@@ -145,10 +145,10 @@ function ToggleRow({
   onCheckedChange: (checked: boolean) => void
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+    <div className="flex items-center justify-between gap-4 border-b border-border/60 py-3 last:border-b-0">
       <div>
-        <div className="text-sm font-medium">{label}</div>
-        {description ? <div className="text-xs text-muted-foreground">{description}</div> : null}
+        <div className="text-sm font-medium text-foreground">{label}</div>
+        {description ? <div className="text-xs text-muted-foreground mt-0.5">{description}</div> : null}
       </div>
       <Switch checked={checked} onCheckedChange={onCheckedChange} />
     </div>
@@ -246,8 +246,8 @@ export default function CreateEvent() {
     if (!validate(steps.length - 1)) return
     if (!authLoading && !isAuthenticated) {
       toast({
-        title: "Login necessário",
-        description: "Entre com uma conta Supabase para salvar eventos no banco.",
+        title: "Sessão necessária",
+        description: "Entre com sua conta para salvar o evento no banco de dados.",
         variant: "destructive",
       })
       return
@@ -323,8 +323,8 @@ export default function CreateEvent() {
         addEvent(demoEvent)
         setCreatedEvent(demoEvent)
         toast({
-          title: finalStatus === "draft" ? "Rascunho demo salvo" : "Evento demo criado",
-          description: "Modo demo salva no navegador. Configure o Supabase para persistir no banco.",
+          title: finalStatus === "draft" ? "Rascunho salvo" : "Evento criado",
+          description: "Evento registrado na sessão de demonstração.",
         })
         return
       }
@@ -354,7 +354,7 @@ export default function CreateEvent() {
       if (result.error || !result.data) {
         throw new Error(
           result.error === "Not authenticated"
-            ? "Sua sessão Supabase não está ativa. Faça login novamente e tente criar o evento."
+            ? "Sua sessão expirou. Faça login novamente para salvar o evento."
             : result.error || "Não foi possível criar o evento.",
         )
       }
@@ -363,7 +363,7 @@ export default function CreateEvent() {
       setCreatedEvent(result.data)
       toast({
         title: finalStatus === "draft" ? "Rascunho salvo" : "Evento criado",
-        description: "O evento foi salvo no Supabase com segurança.",
+        description: "O evento foi registrado no banco de dados com segurança.",
       })
     } catch (error) {
       toast({
@@ -451,35 +451,39 @@ export default function CreateEvent() {
 
   return (
     <TooltipProvider>
-      <div className="container mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-6 flex items-center gap-4">
+      <div className="container mx-auto max-w-6xl px-4 py-6">
+        <div className="mb-6 flex items-center gap-4 pb-4 border-b border-border/70">
           <BackButton />
           <div>
-            <h1 className="text-3xl font-bold">Criar novo evento</h1>
-            <p className="text-muted-foreground">Configure o evento, convites, RSVP e orçamento em um fluxo guiado.</p>
+            <p className="page-eyebrow">Planejamento guiado</p>
+            <h1 className="page-title mt-0.5">Criar novo evento</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Defina informações, local, regras de acompanhantes, RSVP e teto orçamentário.
+            </p>
           </div>
         </div>
 
-        <div className="mb-6 rounded-md border bg-background p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-medium">
-                Etapa {step + 1} de {steps.length}
-              </div>
-              <div className="text-sm text-muted-foreground">{steps[step].title}</div>
+        <div className="mb-6">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="num font-mono font-semibold text-primary">
+                Etapa 0{step + 1}/0{steps.length}
+              </span>
+              <span className="text-border">·</span>
+              <span className="font-medium text-foreground">{steps[step].title}</span>
             </div>
-            <Badge variant="outline">{Math.round(progress)}%</Badge>
+            <span className="num font-mono text-xs text-muted-foreground">{Math.round(progress)}%</span>
           </div>
-          <Progress value={progress} />
+          <Progress value={progress} className="h-1.5" />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
+              <CardTitle className="flex items-center gap-2 section-title">
                 {(() => {
                   const Icon = steps[step].icon
-                  return <Icon className="h-5 w-5 text-emerald-600" />
+                  return <Icon className="h-4 w-4 text-primary" />
                 })()}
                 {steps[step].title}
               </CardTitle>

@@ -610,117 +610,113 @@ export default function ValidationCenterPage() {
   const rnfCount = useMemo(() => items.filter((i) => i.category === "RNF").length, [items])
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
-      <Navbar />
-
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="min-h-screen bg-background text-foreground flex flex-col font-sans overflow-x-hidden">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Header Principal da Central */}
-        <div className="rounded-2xl border border-border/80 bg-card p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
-                  <Cpu className="w-3.5 h-3.5" />
-                  Planeja+ • Homologação PostgreSQL Local
-                </span>
-                <span className="text-xs text-muted-foreground font-mono">
-                  Banco planeja_plus • RBAC RN-002 • 100% Independente do Supabase
-                </span>
-              </div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
-                Central Interativa de Validação e Homologação
-              </h1>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-3xl leading-relaxed">
-                Executa os testes reais contra o banco PostgreSQL local (<code>planeja_plus</code>)
-                para todas as <strong>{rnCount} Regras de Negócio</strong>,{" "}
-                <strong>{rfCount} Requisitos Funcionais</strong>,{" "}
-                <strong>{rnfCount} Requisitos Não Funcionais</strong> e as{" "}
-                <strong>5 Jornadas Integradas Ponta a Ponta (A, B, C, D e E)</strong>.
-              </p>
+        <div className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-5">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                <Cpu className="w-3.5 h-3.5" />
+                Planeja+ · Homologação PostgreSQL Local
+              </span>
+              <span className="text-xs text-muted-foreground font-mono">
+                Banco planeja_plus · RBAC RN-002 · Infraestrutura Própria
+              </span>
             </div>
+            <h1 className="page-title">
+              Central Interativa de Validação e Homologação
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-4xl leading-relaxed">
+              Executa os testes reais contra o banco PostgreSQL local (<code>planeja_plus</code>)
+              para todas as <strong>{rnCount} Regras de Negócio</strong>,{" "}
+              <strong>{rfCount} Requisitos Funcionais</strong>,{" "}
+              <strong>{rnfCount} Requisitos Não Funcionais</strong> e as{" "}
+              <strong>5 Jornadas Integradas Ponta a Ponta (A, B, C, D e E)</strong>.
+            </p>
+          </div>
 
-            {/* Ações Primárias */}
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-              <label
-                className="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl border border-border bg-card hover:bg-muted/50 text-xs text-muted-foreground cursor-pointer select-none shadow-sm transition-colors"
-                title="Abre a janela do Chromium na tela do computador para demonstração ao vivo"
-              >
-                <input
-                  type="checkbox"
-                  checked={isHeaded}
-                  onChange={(e) => setIsHeaded(e.target.checked)}
-                  className="rounded border-border text-primary focus:ring-primary w-4 h-4"
-                />
-                <span className={isHeaded ? "text-primary font-bold" : "font-medium text-foreground"}>
-                  Headed
-                </span>
-              </label>
+          {/* Ações Primárias */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <label
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-background hover:bg-secondary/60 text-xs text-muted-foreground cursor-pointer select-none transition-colors"
+              title="Abre a janela do Chromium na tela do computador para demonstração ao vivo"
+            >
+              <input
+                type="checkbox"
+                checked={isHeaded}
+                onChange={(e) => setIsHeaded(e.target.checked)}
+                className="rounded border-border text-primary focus:ring-primary w-3.5 h-3.5"
+              />
+              <span className={isHeaded ? "text-primary font-semibold" : "font-medium text-foreground"}>
+                Headed
+              </span>
+            </label>
 
-              <button
-                type="button"
-                onClick={handleRunAll}
-                disabled={isBatchRunning}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-sm shadow-md transition-all disabled:opacity-50"
-              >
-                {isBatchRunning ? (
-                  <>
-                    <RotateCcw className="w-4 h-4 animate-spin" />
-                    <span>
-                      Validando ({batchProgress.current}/{batchProgress.total})...
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Play className="w-4 h-4 fill-current" />
-                    <span>VALIDAR TODOS ({items.length})</span>
-                  </>
-                )}
-              </button>
+            <button
+              type="button"
+              onClick={handleRunAll}
+              disabled={isBatchRunning}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm transition-colors disabled:opacity-50"
+            >
+              {isBatchRunning ? (
+                <>
+                  <RotateCcw className="w-3.5 h-3.5 animate-spin" />
+                  <span>
+                    Validando ({batchProgress.current}/{batchProgress.total})...
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>Validar Todos ({items.length})</span>
+                </>
+              )}
+            </button>
 
-              <button
-                type="button"
-                onClick={handleRunHomologationJourneys}
-                disabled={isRunningJourneys}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-bold text-xs sm:text-sm transition-colors shadow-sm"
-              >
-                <Database className={`w-4 h-4 ${isRunningJourneys ? "animate-spin" : ""}`} />
-                <span>{isRunningJourneys ? "Executando Jornadas..." : "5 Jornadas PostgreSQL (A-E)"}</span>
-              </button>
+            <button
+              type="button"
+              onClick={handleRunHomologationJourneys}
+              disabled={isRunningJourneys}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/15 text-primary font-semibold text-xs sm:text-sm transition-colors"
+            >
+              <Database className={`w-3.5 h-3.5 ${isRunningJourneys ? "animate-spin" : ""}`} />
+              <span>{isRunningJourneys ? "Executando Jornadas..." : "5 Jornadas PostgreSQL (A-E)"}</span>
+            </button>
 
-              <Link
-                href="/simulator"
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary font-bold text-xs sm:text-sm transition-colors shadow-sm"
-              >
-                <Sparkles className="w-4 h-4 text-primary" />
-                <span>Simulador E2E</span>
-              </Link>
+            <Link
+              href="/simulator"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-secondary/60 text-foreground font-medium text-xs sm:text-sm transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-primary" />
+              <span>Simulador E2E</span>
+            </Link>
 
-              <button
-                type="button"
-                onClick={() => {
-                  setPresentationIndex(0)
-                  setPresentationOpen(true)
-                }}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm transition-colors shadow-sm"
-              >
-                <Tv className="w-4 h-4 text-primary" />
-                <span>Apresentação</span>
-              </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPresentationIndex(0)
+                setPresentationOpen(true)
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-secondary/60 text-foreground font-medium text-xs sm:text-sm transition-colors"
+            >
+              <Tv className="w-3.5 h-3.5 text-primary" />
+              <span>Apresentação</span>
+            </button>
 
-              <button
-                type="button"
-                onClick={() => setReportOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-3 rounded-xl border border-border bg-card hover:bg-muted text-foreground font-semibold text-xs sm:text-sm transition-colors shadow-sm"
-                title="Emitir Relatório Oficial A4"
-              >
-                <Printer className="w-4 h-4 text-muted-foreground" />
-                <span className="hidden sm:inline">PDF A4</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setReportOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-background hover:bg-secondary/60 text-foreground font-medium text-xs sm:text-sm transition-colors"
+              title="Emitir Relatório Oficial A4"
+            >
+              <Printer className="w-3.5 h-3.5 text-muted-foreground" />
+              <span>PDF A4</span>
+            </button>
           </div>
 
           {/* Barra de Ações Secundárias: Execução por Módulo, Reexecutar Reprovados e Exportação */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border/60 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -731,7 +727,7 @@ export default function ValidationCenterPage() {
                     `Execução Filtrada (${filteredItems.length} itens)`
                   )
                 }
-                className="px-3 py-1.5 rounded-lg border border-border bg-muted/40 hover:bg-muted text-foreground font-semibold disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-border bg-secondary/50 hover:bg-secondary text-foreground font-medium disabled:opacity-40"
               >
                 Executar Filtro Atual ({filteredItems.filter((i) => i.automated).length})
               </button>
@@ -745,7 +741,7 @@ export default function ValidationCenterPage() {
                     "Reexecução de Reprovados"
                   )
                 }
-                className="px-3 py-1.5 rounded-lg border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-700 dark:text-red-300 font-semibold disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-clay/30 bg-clay/10 hover:bg-clay/15 text-clay font-medium disabled:opacity-40"
               >
                 Reexecutar Reprovados ({summary.failed})
               </button>
@@ -755,7 +751,7 @@ export default function ValidationCenterPage() {
               <button
                 type="button"
                 onClick={() => handleExportResults("json")}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground font-medium"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-background hover:bg-secondary/60 text-muted-foreground hover:text-foreground font-medium"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Exportar JSON</span>
@@ -763,7 +759,7 @@ export default function ValidationCenterPage() {
               <button
                 type="button"
                 onClick={() => handleExportResults("csv")}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-muted-foreground hover:text-foreground font-medium"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-border bg-background hover:bg-secondary/60 text-muted-foreground hover:text-foreground font-medium"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Exportar CSV</span>
@@ -779,14 +775,14 @@ export default function ValidationCenterPage() {
                   Executando requisito:{" "}
                   <strong className="text-foreground">{batchProgress.currentReqId || "..."}</strong>
                 </span>
-                <span>
+                <span className="num">
                   {batchProgress.current} de {batchProgress.total} (
                   {Math.round((batchProgress.current / batchProgress.total) * 100)}%)
                 </span>
               </div>
-              <div className="w-full h-2.5 rounded-full bg-muted overflow-hidden border border-border/40">
+              <div className="w-full h-2 rounded-full bg-secondary overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-300"
+                  className="h-full bg-primary transition-all duration-200"
                   style={{
                     width: `${Math.round((batchProgress.current / batchProgress.total) * 100)}%`,
                   }}
@@ -795,68 +791,56 @@ export default function ValidationCenterPage() {
             </div>
           )}
 
-          {/* Métricas Principais (Dashboard de Conformidade) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 pt-2">
-            <div className="p-4 rounded-xl border border-border/80 bg-muted/30">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                  Total Requisitos
-                </span>
-                <Layers className="w-4 h-4 text-muted-foreground" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-foreground mt-1 font-mono">
+          {/* Métricas Principais (Faixa Executiva Unificada sem cards aninhados) */}
+          <dl className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border border-t border-border/70 pt-4">
+            <div className="py-2 sm:py-0 sm:pr-4">
+              <dt className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                Total Requisitos
+              </dt>
+              <dd className="num text-2xl font-semibold text-foreground mt-1">
                 {summary.total}
-              </div>
-              <div className="text-xs text-muted-foreground mt-0.5">
-                {rnCount} RN • {rfCount} RF • {rnfCount} RNF
-              </div>
+              </dd>
+              <p className="num text-xs text-muted-foreground mt-0.5">
+                {rnCount} RN · {rfCount} RF · {rnfCount} RNF
+              </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wider">
-                  Aprovados
-                </span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 font-mono">
+            <div className="py-2 sm:py-0 sm:px-4">
+              <dt className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-primary">
+                Aprovados
+              </dt>
+              <dd className="num text-2xl font-semibold text-primary mt-1">
                 {summary.passed}
-              </div>
-              <div className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">
+              </dd>
+              <p className="num text-xs text-muted-foreground mt-0.5">
                 {summary.progressPercent}% de conformidade
-              </div>
+              </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-red-500/30 bg-red-500/5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-red-800 dark:text-red-300 uppercase tracking-wider">
-                  Reprovados
-                </span>
-                <XCircle className="w-4 h-4 text-red-600" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-red-600 dark:text-red-400 mt-1 font-mono">
+            <div className="py-2 sm:py-0 sm:px-4">
+              <dt className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-clay">
+                Reprovados
+              </dt>
+              <dd className="num text-2xl font-semibold text-clay mt-1">
                 {summary.failed}
-              </div>
-              <div className="text-xs text-red-700 dark:text-red-300 mt-0.5">
+              </dd>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 {summary.failed === 0 ? "Zero inconsistências" : "Necessita ajuste"}
-              </div>
+              </p>
             </div>
 
-            <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-amber-800 dark:text-amber-300 uppercase tracking-wider">
-                  Aferição Externa
-                </span>
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400 mt-1 font-mono">
+            <div className="py-2 sm:py-0 sm:pl-4">
+              <dt className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                Aferição Externa
+              </dt>
+              <dd className="num text-2xl font-semibold text-foreground mt-1">
                 {summary.manualPending}
-              </div>
-              <div className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
+              </dd>
+              <p className="text-xs text-muted-foreground mt-0.5">
                 SUS, LCP 4G, Uptime, k6
-              </div>
+              </p>
             </div>
-          </div>
+          </dl>
         </div>
 
         {/* Painel das 5 Jornadas Integradas de Homologação PostgreSQL (Seções 14 e 15) */}
@@ -987,44 +971,40 @@ export default function ValidationCenterPage() {
               <button
                 type="button"
                 onClick={() => setCategoryFilter("all")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  categoryFilter === "all"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-card border border-border hover:bg-muted text-foreground"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${categoryFilter === "all"
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-card border border-border hover:bg-muted text-foreground"
+                  }`}
               >
                 Todos ({items.length})
               </button>
               <button
                 type="button"
                 onClick={() => setCategoryFilter("RN")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  categoryFilter === "RN"
-                    ? "bg-emerald-600 text-white"
-                    : "bg-card border border-border hover:bg-muted text-foreground"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${categoryFilter === "RN"
+                  ? "bg-emerald-600 text-white"
+                  : "bg-card border border-border hover:bg-muted text-foreground"
+                  }`}
               >
                 Regras de Negócio ({rnCount})
               </button>
               <button
                 type="button"
                 onClick={() => setCategoryFilter("RF")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  categoryFilter === "RF"
-                    ? "bg-blue-600 text-white"
-                    : "bg-card border border-border hover:bg-muted text-foreground"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${categoryFilter === "RF"
+                  ? "bg-blue-600 text-white"
+                  : "bg-card border border-border hover:bg-muted text-foreground"
+                  }`}
               >
                 Requisitos Funcionais ({rfCount})
               </button>
               <button
                 type="button"
                 onClick={() => setCategoryFilter("RNF")}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  categoryFilter === "RNF"
-                    ? "bg-purple-600 text-white"
-                    : "bg-card border border-border hover:bg-muted text-foreground"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${categoryFilter === "RNF"
+                  ? "bg-purple-600 text-white"
+                  : "bg-card border border-border hover:bg-muted text-foreground"
+                  }`}
               >
                 Não Funcionais ({rnfCount})
               </button>
@@ -1119,23 +1099,23 @@ export default function ValidationCenterPage() {
               criticalityFilter !== "all" ||
               problemFilter !== "all" ||
               statusFilter !== "all") && (
-              <span>
-                Filtros ativos •{" "}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery("")
-                    setModuleFilter("all")
-                    setCriticalityFilter("all")
-                    setProblemFilter("all")
-                    setStatusFilter("all")
-                  }}
-                  className="text-primary hover:underline"
-                >
-                  Limpar filtros
-                </button>
-              </span>
-            )}
+                <span>
+                  Filtros ativos •{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery("")
+                      setModuleFilter("all")
+                      setCriticalityFilter("all")
+                      setProblemFilter("all")
+                      setStatusFilter("all")
+                    }}
+                    className="text-primary hover:underline"
+                  >
+                    Limpar filtros
+                  </button>
+                </span>
+              )}
           </div>
 
           {filteredItems.length > 0 ? (

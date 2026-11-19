@@ -163,8 +163,8 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
       toast({ title: "Convite enviado", description: `Convite enviado para ${guest.email}.` })
     } catch (error) {
       toast({
-        title: "Envio real indisponível",
-        description: "Configure Supabase/Resend para enviar por email. O link individual pode ser copiado agora.",
+        title: "Envio SMTP indisponível",
+        description: "O link individual de confirmação pode ser copiado agora para envio direto.",
         variant: "destructive",
       })
     } finally {
@@ -175,7 +175,7 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
   const sendAllPending = async () => {
     const pendingGuests = guests.filter((guest) => guest.status === "pending")
     if (pendingGuests.length === 0) {
-      toast({ title: "Nenhum convidado pendente", description: "Todos os convidados já foram tratados." })
+      toast({ title: "Nenhum convidado pendente", description: "Todos os convidados já responderam." })
       return
     }
 
@@ -191,8 +191,8 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
       toast({ title: "Convites processados", description: `${pendingGuests.length} convite(s) processado(s).` })
     } catch (error) {
       toast({
-        title: "Envio real indisponível",
-        description: "Configure Supabase/Resend para envio em lote. Os links individuais continuam disponíveis.",
+        title: "Envio SMTP indisponível",
+        description: "Os links nominais continuam disponíveis para cópia em lote.",
         variant: "destructive",
       })
     } finally {
@@ -249,8 +249,8 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
       .toUpperCase()
       .slice(0, 2)
     return (
-      <Avatar>
-        <AvatarFallback className="bg-slate-100 text-slate-800 font-semibold">{initials}</AvatarFallback>
+      <Avatar className="h-9 w-9">
+        <AvatarFallback className="bg-secondary text-primary font-mono text-xs font-semibold">{initials}</AvatarFallback>
       </Avatar>
     )
   }
@@ -366,25 +366,25 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
 
       <Input placeholder="Buscar por nome, e-mail ou telefone..." value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} className="max-w-sm print:hidden" />
 
-      <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
-        <table className="w-full border-collapse bg-white dark:bg-slate-900">
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full border-collapse bg-card">
           <thead>
-            <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-left text-xs uppercase tracking-wider text-slate-500">
-              <th className="p-3 font-semibold">Convidado</th>
-              <th className="p-3 font-semibold">Contato</th>
-              <th className="p-3 font-semibold">Status</th>
-              <th className="hidden print:table-cell p-3 font-semibold">Check-in / Assinatura</th>
-              <th className="p-3 text-right font-semibold print:hidden">Ações</th>
+            <tr className="border-b border-border bg-secondary/60 text-left font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+              <th className="p-3 font-medium">Convidado</th>
+              <th className="p-3 font-medium">Contato</th>
+              <th className="p-3 font-medium">Status</th>
+              <th className="hidden print:table-cell p-3 font-medium">Check-in / Assinatura</th>
+              <th className="p-3 text-right font-medium print:hidden">Ações</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+          <tbody className="divide-y divide-border/70 text-sm">
             {filteredGuests.map((guest) => (
-              <tr key={guest.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
+              <tr key={guest.id} className="hover:bg-secondary/35 transition-colors">
                 <td className="p-3">
                   <div className="flex items-center gap-3">
                     {avatar(guest.name)}
                     <div>
-                      <span className="font-medium text-slate-900 dark:text-slate-100">{guest.name}</span>
+                      <span className="font-medium text-foreground">{guest.name}</span>
                       <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
                         {guest.department ? (
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4">
@@ -392,25 +392,25 @@ export default function GuestList({ guests, eventId }: GuestListProps) {
                           </Badge>
                         ) : null}
                         {guest.tableNumber ? (
-                          <span className="text-[11px] text-slate-500 font-medium">
+                          <span className="num text-[11px] text-muted-foreground font-medium">
                             Mesa {guest.tableNumber}
                           </span>
                         ) : null}
                         {guest.dietaryRestrictions ? (
-                          <span className="text-[11px] text-amber-600 dark:text-amber-400 font-medium">
-                            🥗 {guest.dietaryRestrictions}
-                          </span>
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 border-amber-500/30 text-amber-800 dark:text-amber-300">
+                            {guest.dietaryRestrictions}
+                          </Badge>
                         ) : null}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td className="p-3 text-slate-600 dark:text-slate-400">
-                  <div>{guest.email}</div>
-                  <div className="text-xs text-slate-400">{guest.phone}</div>
+                <td className="p-3 text-muted-foreground">
+                  <div className="text-foreground/90">{guest.email}</div>
+                  <div className="num text-xs text-muted-foreground">{guest.phone}</div>
                 </td>
                 <td className="p-3">{statusBadge(guest.status)}</td>
-                <td className="hidden print:table-cell p-3 font-mono text-xs text-slate-500">
+                <td className="hidden print:table-cell p-3 font-mono text-xs text-muted-foreground">
                   [ &nbsp; ] ____________________
                 </td>
                 <td className="p-3 text-right print:hidden">

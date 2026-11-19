@@ -189,37 +189,40 @@ export default function ContactsPage() {
       .substring(0, 2)
 
     return (
-      <Avatar className="h-10 w-10">
-        <AvatarFallback className="bg-emerald-100 text-emerald-800">{initials}</AvatarFallback>
+      <Avatar className="h-9 w-9">
+        <AvatarFallback className="bg-secondary text-primary font-mono text-xs font-semibold">{initials}</AvatarFallback>
       </Avatar>
     )
   }
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="container mx-auto max-w-6xl py-6 px-4 space-y-6">
+      <div className="flex items-center justify-between pb-4 border-b border-border/70">
         <div className="flex items-center gap-4">
           <BackButton />
           <div>
-            <h1 className="text-3xl font-bold">Contatos</h1>
-            <p className="text-gray-600 dark:text-gray-400">Gerencie seus contatos e listas reutilizáveis</p>
+            <p className="page-eyebrow">Base de relacionamento</p>
+            <h1 className="page-title mt-0.5">Contatos e listas</h1>
+            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+              Gerencie participantes frequentes e listas reutilizáveis para múltiplos eventos.
+            </p>
           </div>
         </div>
       </div>
 
-      <Tabs defaultValue="contacts" className="space-y-6">
+      <Tabs defaultValue="contacts" className="space-y-5">
         <TabsList>
-          <TabsTrigger value="contacts">Contatos</TabsTrigger>
-          <TabsTrigger value="lists">Listas</TabsTrigger>
+          <TabsTrigger value="contacts">Contatos ({contacts.length})</TabsTrigger>
+          <TabsTrigger value="lists">Listas ({contactLists.length})</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="contacts" className="space-y-6">
-          <div className="flex flex-col sm:flex-row gap-4">
+        <TabsContent value="contacts" className="space-y-5">
+          <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
+              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Buscar contatos..."
+                placeholder="Buscar por nome, e-mail ou telefone..."
                 className="pl-9"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -227,9 +230,9 @@ export default function ContactsPage() {
             </div>
             <Dialog open={isAddContactOpen} onOpenChange={setIsAddContactOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-emerald-600 hover:bg-emerald-700">
+                <Button>
                   <Plus className="mr-2 h-4 w-4" />
-                  Novo Contato
+                  Novo contato
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -297,7 +300,7 @@ export default function ContactsPage() {
                   <Button variant="outline" onClick={() => setIsAddContactOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button onClick={handleAddContact} className="bg-emerald-600 hover:bg-emerald-700">
+                  <Button onClick={handleAddContact}>
                     Adicionar
                   </Button>
                 </DialogFooter>
@@ -326,22 +329,22 @@ export default function ContactsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 w-8 text-clay hover:text-clay hover:bg-clay/10"
                         onClick={() => handleDeleteContact(contact.id, contact.name)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
-                  <h3 className="font-semibold mb-2">{contact.name}</h3>
-                  <div className="space-y-1 text-sm text-gray-600 dark:text-gray-400">
+                  <h3 className="font-semibold text-foreground mb-1.5">{contact.name}</h3>
+                  <div className="space-y-1 text-xs sm:text-sm text-muted-foreground">
                     <div className="flex items-center gap-2">
-                      <Mail className="h-3 w-3" />
+                      <Mail className="h-3.5 w-3.5 text-primary/70" />
                       <span className="truncate">{contact.email || "Sem e-mail"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Phone className="h-3 w-3" />
-                      <span>{contact.phone || "Sem telefone"}</span>
+                      <Phone className="h-3.5 w-3.5 text-primary/70" />
+                      <span className="num">{contact.phone || "Sem telefone"}</span>
                     </div>
                   </div>
                   {contact.lists && contact.lists.length > 0 && (
@@ -364,9 +367,9 @@ export default function ContactsPage() {
           {filteredContacts.length === 0 && (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
-                <Users className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-4" />
-                <p className="text-gray-500 dark:text-gray-400 mb-4">Nenhum contato encontrado</p>
-                <Button onClick={() => setIsAddContactOpen(true)} className="bg-emerald-600 hover:bg-emerald-700">
+                <Users className="h-10 w-10 text-muted-foreground/60 mb-3" />
+                <p className="text-sm text-muted-foreground mb-4">Nenhum contato encontrado</p>
+                <Button onClick={() => setIsAddContactOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Adicionar primeiro contato
                 </Button>
@@ -375,13 +378,13 @@ export default function ContactsPage() {
           )}
         </TabsContent>
 
-        <TabsContent value="lists" className="space-y-6">
+        <TabsContent value="lists" className="space-y-5">
           <div className="flex justify-end">
             <Dialog open={isAddListOpen} onOpenChange={setIsAddListOpen}>
               <DialogTrigger asChild>
-                <Button className="bg-emerald-600 hover:bg-emerald-700">
+                <Button>
                   <Plus className="mr-2 h-4 w-4" />
-                  Nova Lista
+                  Nova lista
                 </Button>
               </DialogTrigger>
               <DialogContent>
@@ -427,7 +430,7 @@ export default function ContactsPage() {
                   <Button variant="outline" onClick={() => setIsAddListOpen(false)}>
                     Cancelar
                   </Button>
-                  <Button onClick={handleAddList} className="bg-emerald-600 hover:bg-emerald-700">
+                  <Button onClick={handleAddList}>
                     Criar Lista
                   </Button>
                 </DialogFooter>
@@ -442,8 +445,8 @@ export default function ContactsPage() {
                 <Card key={list.id}>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                     <div className="flex items-center gap-2">
-                      <ListFilter className="h-5 w-5 text-emerald-600" />
-                      <CardTitle className="text-lg">{list.name}</CardTitle>
+                      <ListFilter className="h-4 w-4 text-primary" />
+                      <CardTitle className="text-base">{list.name}</CardTitle>
                     </div>
                     <div className="flex gap-1">
                       <Button
@@ -460,7 +463,7 @@ export default function ContactsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-red-600 hover:text-red-700 hover:bg-red-50"
+                        className="h-8 w-8 text-clay hover:text-clay hover:bg-clay/10"
                         onClick={() => handleDeleteList(list.id, list.name)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -468,7 +471,7 @@ export default function ContactsPage() {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <Badge variant="secondary" className="mb-3">
+                    <Badge variant="secondary" className="num mb-3">
                       {listContacts.length} contatos
                     </Badge>
                     <div className="space-y-2">
@@ -479,7 +482,7 @@ export default function ContactsPage() {
                         </div>
                       ))}
                       {listContacts.length > 3 && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400">+{listContacts.length - 3} mais</p>
+                        <p className="num text-xs text-muted-foreground">+{listContacts.length - 3} mais</p>
                       )}
                     </div>
                   </CardContent>
@@ -491,9 +494,9 @@ export default function ContactsPage() {
           {contactLists.length === 0 && (
             <Card>
               <CardContent className="flex flex-col items-center justify-center py-12">
-                <ListFilter className="h-12 w-12 text-gray-300 dark:text-gray-600 mb-4" />
-                <p className="text-gray-500 dark:text-gray-400 mb-4">Nenhuma lista criada</p>
-                <Button onClick={() => setIsAddListOpen(true)} className="bg-emerald-600 hover:bg-emerald-700">
+                <ListFilter className="h-10 w-10 text-muted-foreground/60 mb-3" />
+                <p className="text-sm text-muted-foreground mb-4">Nenhuma lista criada</p>
+                <Button onClick={() => setIsAddListOpen(true)}>
                   <Plus className="mr-2 h-4 w-4" />
                   Criar primeira lista
                 </Button>
@@ -538,7 +541,7 @@ export default function ContactsPage() {
             <Button variant="outline" onClick={() => setIsEditContactOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleEditContact} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleEditContact}>
               Salvar
             </Button>
           </DialogFooter>
@@ -565,7 +568,7 @@ export default function ContactsPage() {
             <Button variant="outline" onClick={() => setIsEditListOpen(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleEditList} className="bg-emerald-600 hover:bg-emerald-700">
+            <Button onClick={handleEditList}>
               Salvar
             </Button>
           </DialogFooter>

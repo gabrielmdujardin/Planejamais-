@@ -68,23 +68,23 @@ const AVAILABLE_ACTIONS: { key: ModuleAction; label: string }[] = [
 const STATUS_BADGE: Record<string, { label: string; className: string }> = {
   active: {
     label: "Ativo",
-    className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+    className: "bg-primary/10 text-primary border-primary/25",
   },
   pending: {
     label: "Convite Pendente",
-    className: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
+    className: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
   },
   revoked: {
     label: "Acesso Revogado",
-    className: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
+    className: "bg-clay/15 text-clay border-clay/30",
   },
   expired: {
     label: "Convite Expirado",
-    className: "bg-muted text-muted-foreground border-border",
+    className: "bg-secondary text-muted-foreground border-border",
   },
   declined: {
     label: "Recusado",
-    className: "bg-red-500/10 text-red-600 border-red-500/20",
+    className: "bg-clay/10 text-clay border-clay/20",
   },
 }
 
@@ -386,24 +386,24 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
   return (
     <div className="space-y-6" data-testid="event-team-section">
       {/* Cabeçalho RBAC e Seletor de Perspectiva de Membro */}
-      <Card className="border-emerald-500/25 bg-card">
+      <Card className="border-border bg-card">
         <CardContent className="p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-                <h2 className="text-lg font-bold text-foreground">
+                <ShieldCheck className="h-4 w-4 text-primary" />
+                <h2 className="section-title">
                   Equipe e Permissões do Evento (RBAC — RN-002)
                 </h2>
               </div>
-              <p className="text-sm text-muted-foreground max-w-3xl">
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-3xl leading-relaxed">
                 Gerencie os profissionais envolvidos na organização deste evento, atribua papéis
                 (Proprietário, Administrador, Colaborador, Visualizador), configure permissões granulares por módulo
                 e acompanhe o histórico de auditoria.
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 bg-muted/40 p-3 rounded-lg border border-border">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-secondary/70 p-3 rounded-xl">
               <div className="text-xs">
                 <span className="text-muted-foreground block font-medium">Operando como membro:</span>
                 <span className="font-semibold text-foreground">
@@ -434,7 +434,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
         <Card className="lg:col-span-1">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <UserPlus className="h-4 w-4 text-emerald-600" />
+              <UserPlus className="h-4 w-4 text-primary" />
               Convidar Membro para a Equipe
             </CardTitle>
           </CardHeader>
@@ -510,7 +510,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                 />
               </div>
 
-              <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700">
+              <Button type="submit" className="w-full">
                 <Mail className="mr-2 h-4 w-4" />
                 Enviar Convite de Equipe
               </Button>
@@ -523,7 +523,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
           <CardHeader>
             <CardTitle className="flex items-center justify-between text-base">
               <span className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-emerald-600" />
+                <Users className="h-4 w-4 text-primary" />
                 Membros e Convites Vinculados ({members.length})
               </span>
               <Badge variant="outline" className="font-mono text-xs">
@@ -531,7 +531,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
               </Badge>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="divide-y divide-border/70">
             {members.map((member) => {
               const statusMeta = STATUS_BADGE[member.status] || STATUS_BADGE.pending
               const effectivePerms = sanitizePermissionsForRole(member.role, member.permissions)
@@ -542,13 +542,13 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
               return (
                 <div
                   key={member.id}
-                  className="rounded-xl border border-border p-4 space-y-3 bg-background/60"
+                  className="py-4 first:pt-0 last:pb-0 space-y-2.5"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {member.role === "owner" && (
-                          <Crown className="h-4 w-4 text-amber-500 shrink-0" />
+                          <Crown className="h-4 w-4 text-primary shrink-0" />
                         )}
                         <span className="font-semibold text-foreground">{member.name}</span>
                         <Badge variant="outline" className="text-xs font-semibold">
@@ -558,8 +558,8 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                           {statusMeta.label}
                         </Badge>
                       </div>
-                      <div className="text-xs text-muted-foreground font-mono">
-                        {member.email} • {activeModulesCount} módulo(s) autorizado(s)
+                      <div className="num text-xs text-muted-foreground font-mono">
+                        {member.email} · {activeModulesCount} módulo(s) autorizado(s)
                       </div>
                     </div>
 
@@ -569,7 +569,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                           size="sm"
                           variant="outline"
                           onClick={() => handleAcceptPendingInvite(member)}
-                          className="border-emerald-500/30 text-emerald-700 dark:text-emerald-300"
+                          className="border-primary/30 text-primary hover:bg-primary/10"
                         >
                           <Check className="mr-1.5 h-3.5 w-3.5" />
                           Aceitar Convite
@@ -590,7 +590,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                             size="sm"
                             variant="outline"
                             onClick={() => handleRevokeMember(member)}
-                            className="border-red-500/30 text-red-600 hover:bg-red-500/10"
+                            className="border-clay/30 text-clay hover:bg-clay/10"
                           >
                             <Trash2 className="mr-1.5 h-3.5 w-3.5" />
                             {member.status === "pending" ? "Cancelar" : "Revogar"}
@@ -601,16 +601,16 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                   </div>
 
                   {/* Resumo compacto de permissões por módulo */}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
                     {ALL_EVENT_MODULES.map((mod) => {
                       const acts = effectivePerms[mod] || []
                       if (acts.length === 0) return null
                       return (
                         <span
                           key={mod}
-                          className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[11px] text-muted-foreground"
+                          className="inline-flex items-center gap-1 rounded-md bg-secondary/70 px-2 py-0.5 text-[11px] text-muted-foreground"
                         >
-                          <strong className="text-foreground">{EVENT_MODULE_LABELS[mod].split(" ")[0]}:</strong>{" "}
+                          <strong className="text-foreground font-medium">{EVENT_MODULE_LABELS[mod].split(" ")[0]}:</strong>{" "}
                           {acts.join(", ")}
                         </span>
                       )
@@ -700,7 +700,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                   <Button size="sm" variant="outline" onClick={() => setEditingMemberId(null)}>
                     Cancelar
                   </Button>
-                  <Button size="sm" onClick={handleSaveMemberPermissions} className="bg-emerald-600 hover:bg-emerald-700">
+                  <Button size="sm" onClick={handleSaveMemberPermissions}>
                     Salvar Permissões
                   </Button>
                 </div>
@@ -716,7 +716,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <ArrowRightLeft className="h-4 w-4 text-amber-600" />
+              <ArrowRightLeft className="h-4 w-4 text-primary" />
               Transferir Titularidade do Evento (Exclusivo do Proprietário)
             </CardTitle>
           </CardHeader>
@@ -761,7 +761,7 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
                 type="submit"
                 variant="outline"
                 disabled={!transferTargetMemberId}
-                className="w-full border-amber-500/40 text-amber-700 dark:text-amber-300 hover:bg-amber-500/10"
+                className="w-full border-primary/30 text-primary hover:bg-primary/10"
               >
                 <Crown className="mr-2 h-4 w-4" />
                 Confirmar Transferência de Titularidade
@@ -774,26 +774,22 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
-              <History className="h-4 w-4 text-emerald-600" />
+              <History className="h-4 w-4 text-primary" />
               Histórico de Alterações e Auditoria ({auditLogs.length})
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+            <div className="divide-y divide-border/70 max-h-72 overflow-y-auto pr-1">
               {auditLogs.map((log) => (
                 <div
                   key={log.id}
-                  className={`rounded-lg border p-3 text-xs ${
-                    log.allowed
-                      ? "border-border bg-muted/20"
-                      : "border-red-500/30 bg-red-500/5"
-                  }`}
+                  className="py-2.5 first:pt-0 last:pb-0 text-xs"
                 >
                   <div className="flex items-center justify-between font-mono">
-                    <span className={log.allowed ? "text-emerald-600 font-bold" : "text-red-600 font-bold"}>
+                    <span className={log.allowed ? "text-primary font-semibold" : "text-clay font-semibold"}>
                       {log.allowed ? "✓ AUTORIZADO" : "✗ BLOQUEADO"} — {log.action}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="num text-[10px] text-muted-foreground">
                       {new Date(log.createdAt).toLocaleTimeString("pt-BR")}
                     </span>
                   </div>

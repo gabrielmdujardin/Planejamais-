@@ -111,7 +111,7 @@ interface DatabaseEvent {
 // Dados mockados removidos
 
 export default function Dashboard() {
-  const { user, isDemoMode } = useAuth()
+  const { user, isDemoMode, isLoading: authLoading } = useAuth()
   const { events, setEvents } = useEventStore()
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(true)
@@ -131,8 +131,9 @@ export default function Dashboard() {
   const [selectedEventType, setSelectedEventType] = useState<string>("all")
   const [eventTypes, setEventTypes] = useState<string[]>([])
 
-  // Carregamento de eventos do usuário sincronizando com Supabase quando fora de modo demo
+  // Carregamento de eventos do usuário sincronizando com o banco PostgreSQL quando fora do modo demo
   useEffect(() => {
+    if (authLoading) return
     const loadEvents = async () => {
       if (isDemoMode) {
         setIsLoading(false)
@@ -147,7 +148,7 @@ export default function Dashboard() {
         console.error("Erro ao carregar eventos:", error)
         toast({
           title: "Erro ao carregar eventos",
-          description: "Não foi possível buscar seus eventos no Supabase.",
+          description: "Não foi possível sincronizar seus eventos com o servidor.",
           variant: "destructive",
         })
       } finally {
@@ -156,7 +157,7 @@ export default function Dashboard() {
     }
 
     loadEvents()
-  }, [isDemoMode, setEvents, toast])
+  }, [authLoading, isDemoMode, setEvents, toast])
 
   // Converter eventos do organizador para o calendário
   useEffect(() => {
@@ -336,13 +337,20 @@ export default function Dashboard() {
     return { total, confirmed, pending, cancelled }
   }, [filteredEvents])
 
-  // Indicadores consolidados com dados reais de presença
+  // Indicadores consolidados com dados reais de presença e orçamento
   const eventMetrics = useMemo(() => {
     const totalEvents = events.length
     const totalConfirmedGuests = events.reduce((acc, ev) => acc + (ev.confirmedGuests || 0), 0)
     const totalGuests = events.reduce((acc, ev) => acc + (ev.totalGuests || 0), 0)
-    const collaborativeEvents = events.filter((ev) => ev.type === "Colaborativo").length
+    const collaborativeEvents = events.filter(
+      (ev) => ev.type === "Colaborativo" || ev.financialMode === "collaborative_split"
+    ).length
     const confirmationRate = totalGuests > 0 ? Math.round((totalConfirmedGuests / totalGuests) * 100) : 0
+    const totalAllocatedBudget = events.reduce((acc, ev) => acc + Number(ev.budgetEstimated || 0), 0)
+    const totalCommitted = events.reduce(
+      (acc, ev) => acc + calculateEventTotalCost(ev.items || [], ev.initialEstimatedCost),
+      0
+    )
 
     return {
       totalEvents,
@@ -350,6 +358,8 @@ export default function Dashboard() {
       totalGuests,
       collaborativeEvents,
       confirmationRate,
+      totalAllocatedBudget,
+      totalCommitted,
     }
   }, [events])
 
@@ -394,20 +404,69 @@ export default function Dashboard() {
   return (
     <div className="container mx-auto max-w-6xl py-6 px-4 space-y-6">
       {/* Cabeçalho: título e criação de evento */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-border/60">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 pb-4 border-b border-border/70">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Seus eventos</h1>
+          <p className="page-eyebrow">Painel do organizador</p>
+          <h1 className="page-title mt-1">Carteira de eventos</h1>
           <p className="text-xs text-muted-foreground mt-0.5">
-            {events.length} {events.length === 1 ? "evento criado" : "eventos criados"}
+            {user?.name ? `${user.name} · ` : ""}
+            {events.length} {events.length === 1 ? "evento ativo na carteira" : "eventos ativos na carteira"}
           </p>
         </div>
-        <Link href="/create-event">
-          <Button size="sm" className="h-8 gap-1.5 text-xs font-medium shadow-xs">
-            <Plus className="h-3.5 w-3.5" />
-            Novo Evento
-          </Button>
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/analytics">
+            <Button variant="outline" size="sm" className="h-9 gap-1.5 text-xs font-medium">
+              <BarChart3 className="h-3.5 w-3.5 text-primary" />
+              Análises
+            </Button>
+          </Link>
+          <Link href="/create-event">
+            <Button size="sm" className="h-9 gap-1.5 text-xs font-medium">
+              <Plus className="h-3.5 w-3.5" />
+              Novo evento
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      {/* Faixa Executiva Unificada (sem cards aninhados) */}
+      <section
+        aria-label="Indicadores consolidados da carteira"
+        className="rounded-xl border border-border bg-card grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 sm:divide-x divide-border"
+      >
+        <div className="p-4">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Eventos na carteira</p>
+          <p className="num mt-1.5 text-2xl font-semibold text-foreground">{eventMetrics.totalEvents}</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {eventMetrics.totalEvents - eventMetrics.collaborativeEvents} corporativos/sociais ·{" "}
+            {eventMetrics.collaborativeEvents} rateio
+          </p>
+        </div>
+        <div className="p-4">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Presenças confirmadas</p>
+          <p className="num mt-1.5 text-2xl font-semibold text-primary">
+            {eventMetrics.totalConfirmedGuests}
+            <span className="text-muted-foreground/60 text-base font-normal">/{eventMetrics.totalGuests}</span>
+          </p>
+          <p className="num mt-1 text-xs text-muted-foreground">
+            {eventMetrics.confirmationRate}% de taxa média de confirmação
+          </p>
+        </div>
+        <div className="p-4">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Teto orçamentário</p>
+          <p className="num mt-1.5 text-2xl font-semibold text-foreground">
+            {eventMetrics.totalAllocatedBudget > 0 ? formatBRL(eventMetrics.totalAllocatedBudget) : "—"}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Verba formal alocada na carteira</p>
+        </div>
+        <div className="p-4">
+          <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">Volume comprometido</p>
+          <p className="num mt-1.5 text-2xl font-semibold text-foreground">
+            {formatBRL(eventMetrics.totalCommitted)}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">Contratos, fornecedores e itens lançados</p>
+        </div>
+      </section>
 
       {/* 5 & 6. Lista / Tabela Compacta de Eventos e Abas */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full space-y-4">
@@ -537,7 +596,7 @@ export default function Dashboard() {
                             </Badge>
                           </TableCell>
 
-                          <TableCell className="py-2.5 text-xs text-muted-foreground">
+                          <TableCell className="num py-2.5 text-xs text-muted-foreground">
                             <span>{confirmed}/{totalGuests}</span>
                             {totalGuests > 0 && (
                               <span className="text-[10px] ml-1 text-muted-foreground/70">
@@ -546,7 +605,7 @@ export default function Dashboard() {
                             )}
                           </TableCell>
 
-                          <TableCell className="py-2.5 text-xs text-right font-medium">
+                          <TableCell className="num py-2.5 text-xs text-right font-medium">
                             {budget > 0 ? (
                               formatBRL(budget)
                             ) : (
@@ -554,7 +613,7 @@ export default function Dashboard() {
                             )}
                           </TableCell>
 
-                          <TableCell className="py-2.5 text-xs text-right font-medium">
+                          <TableCell className="num py-2.5 text-xs text-right font-medium">
                             {totalExpense > 0 ? (
                               formatBRL(totalExpense)
                             ) : (
@@ -562,7 +621,7 @@ export default function Dashboard() {
                             )}
                           </TableCell>
 
-                          <TableCell className="py-2.5 text-xs text-right">
+                          <TableCell className="num py-2.5 text-xs text-right">
                             {isCollab ? (
                               <span className="text-primary font-medium">
                                 {rateioPax !== null && rateioPax > 0 ? `${formatBRL(rateioPax)}/pax` : "—"}
@@ -571,14 +630,14 @@ export default function Dashboard() {
                               <span
                                 className={`font-semibold ${
                                   isOver
-                                    ? "text-red-600 dark:text-red-400"
-                                    : "text-emerald-600 dark:text-emerald-400"
+                                    ? "text-clay"
+                                    : "text-primary"
                                 }`}
                               >
                                 {isOver ? `- ${formatBRL(Math.abs(balance))}` : `+ ${formatBRL(balance)}`}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground text-[11px]">Sem teto</span>
+                              <span className="text-muted-foreground text-[11px] font-sans">Sem teto</span>
                             )}
                           </TableCell>
 
