@@ -7,7 +7,10 @@ import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp"
 import pg from "pg"
 import { hashPassword } from "../auth/password.ts"
 
-const { Pool } = pg
+const { Pool, types } = pg
+
+// Preserva colunas DATE (OID 1082) como string 'YYYY-MM-DD' sem conversão para Date com fuso horário
+types.setTypeParser(1082, (val: string) => val)
 
 export interface QueryResult<T = any> {
   rows: T[]

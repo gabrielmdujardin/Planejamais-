@@ -485,17 +485,27 @@ export function canOrganizerModifyPhoto(eventOwnerId: string | null | undefined,
  * RF-024 & RF-029: Converte datas nos formatos ISO (YYYY-MM-DD), BR (DD/MM/YYYY) ou extenso PT-BR ("15 de Dez, 2024")
  * sem lançar RangeError.
  */
+function coerceDateInput(value: unknown): string {
+  if (value === null || value === undefined) return ""
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return ""
+    return value.toISOString().slice(0, 10)
+  }
+  return typeof value === "string" ? value.trim() : String(value).trim()
+}
+
 export function parseFlexibleEventDate(
   eventOrDate:
     | string
+    | Date
     | null
     | undefined
     | {
-        startDate?: string | null
-        start_date?: string | null
-        fullDate?: string | null
-        full_date?: string | null
-        date?: string | null
+        startDate?: string | Date | null
+        start_date?: string | Date | null
+        fullDate?: string | Date | null
+        full_date?: string | Date | null
+        date?: string | Date | null
         startTime?: string | null
         start_time?: string | null
         time?: string | null
@@ -504,25 +514,26 @@ export function parseFlexibleEventDate(
 ): Date | null {
   if (!eventOrDate) return null
 
-  const rawDate = (
-    typeof eventOrDate === "string"
-      ? eventOrDate
-      : eventOrDate.startDate ||
-        eventOrDate.start_date ||
-        eventOrDate.fullDate ||
-        eventOrDate.full_date ||
-        eventOrDate.date ||
-        ""
-  ).trim()
+  const rawDate =
+    typeof eventOrDate === "string" || eventOrDate instanceof Date
+      ? coerceDateInput(eventOrDate)
+      : coerceDateInput(
+          eventOrDate.startDate ||
+            eventOrDate.start_date ||
+            eventOrDate.fullDate ||
+            eventOrDate.full_date ||
+            eventOrDate.date ||
+            ""
+        )
 
   if (!rawDate) return null
 
-  const rawTime = (
+  const rawTime = coerceDateInput(
     timeOverride ||
-    (typeof eventOrDate === "string"
-      ? "09:00"
-      : eventOrDate.startTime || eventOrDate.start_time || eventOrDate.time || "09:00")
-  ).trim()
+      (typeof eventOrDate === "string" || eventOrDate instanceof Date
+        ? "09:00"
+        : eventOrDate.startTime || eventOrDate.start_time || eventOrDate.time || "09:00")
+  )
   const timeMatch = rawTime.match(/(\d{1,2}):(\d{2})/)
   const hours = timeMatch ? Math.min(23, Math.max(0, Number(timeMatch[1]))) : 9
   const minutes = timeMatch ? Math.min(59, Math.max(0, Number(timeMatch[2]))) : 0

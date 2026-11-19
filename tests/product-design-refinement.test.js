@@ -55,3 +55,22 @@ test("Design Refinement 3: Tipografia tabular (.num / tabular-nums) e redução 
     "components/items-list.tsx deve formatar valores monetários no padrão brasileiro"
   )
 })
+
+test("PostgreSQL Date Serialization: parseFlexibleEventDate trata objetos Date do pg sem erro de .trim", () => {
+  const { parseFlexibleEventDate } = require("../lib/domain/business-rules.ts")
+
+  const fromPgDate = parseFlexibleEventDate({
+    startDate: new Date("2026-12-12T00:00:00.000Z"),
+    startTime: "19:30",
+  })
+  assert.ok(fromPgDate instanceof Date && !Number.isNaN(fromPgDate.getTime()))
+  assert.equal(fromPgDate.getFullYear(), 2026)
+  assert.equal(fromPgDate.getMonth(), 11)
+  assert.equal(fromPgDate.getDate(), 12)
+  assert.equal(fromPgDate.getHours(), 19)
+  assert.equal(fromPgDate.getMinutes(), 30)
+
+  const directDate = parseFlexibleEventDate(new Date("2026-11-28T00:00:00.000Z"), "13:00")
+  assert.ok(directDate instanceof Date && !Number.isNaN(directDate.getTime()))
+  assert.equal(directDate.getDate(), 28)
+})

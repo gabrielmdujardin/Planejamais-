@@ -85,6 +85,22 @@ function toDisplayPhoto(photo: any) {
   }
 }
 
+function normalizeDateValue(value: unknown): string | null {
+  if (value === null || value === undefined || value === "") return null
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10)
+  }
+  return String(value)
+}
+
+function normalizeIsoTimestamp(value: unknown): string | undefined {
+  if (!value) return undefined
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? undefined : value.toISOString()
+  }
+  return String(value)
+}
+
 function toDisplayEvent(event: any, rawGuests: any[] = [], rawItems: any[] = [], rawPhotos: any[] = []) {
   const metadata = typeof event.metadata === "object" && event.metadata !== null ? event.metadata : {}
   const financialMode =
@@ -117,12 +133,12 @@ function toDisplayEvent(event: any, rawGuests: any[] = [], rawItems: any[] = [],
     visibility: event.visibility || "private",
     financialMode,
     image: event.image || metadata.image || undefined,
-    date: event.date,
+    date: normalizeDateValue(event.date) || "",
     time: event.time,
-    fullDate: event.full_date || undefined,
-    startDate: event.start_date || null,
+    fullDate: normalizeDateValue(event.full_date) || undefined,
+    startDate: normalizeDateValue(event.start_date),
     startTime: event.start_time || event.time || null,
-    endDate: event.end_date || null,
+    endDate: normalizeDateValue(event.end_date),
     endTime: event.end_time || null,
     location: event.location,
     address: event.address || null,
@@ -137,7 +153,7 @@ function toDisplayEvent(event: any, rawGuests: any[] = [], rawItems: any[] = [],
     companionsRequireApproval: event.companions_require_approval ?? false,
     autoApprovePublicGuests: event.auto_approve_public_guests ?? false,
     rsvpEnabled: event.rsvp_enabled ?? true,
-    rsvpDeadline: event.rsvp_deadline || null,
+    rsvpDeadline: normalizeDateValue(event.rsvp_deadline),
     allowResponseEdit: event.allow_response_edit ?? true,
     invitationMessage: event.invitation_message || null,
     budgetEstimated: event.budget_estimated !== null && event.budget_estimated !== undefined ? Number(event.budget_estimated) : null,
@@ -156,8 +172,8 @@ function toDisplayEvent(event: any, rawGuests: any[] = [], rawItems: any[] = [],
     publicInviteEnabled: Boolean(event.public_invite_enabled),
     hostViewToken: event.host_view_token || metadata.host_view_token || null,
     hostViewEnabled: Boolean(event.host_view_enabled ?? metadata.host_view_enabled ?? false),
-    createdAt: event.created_at,
-    updatedAt: event.updated_at,
+    createdAt: normalizeIsoTimestamp(event.created_at) || new Date().toISOString(),
+    updatedAt: normalizeIsoTimestamp(event.updated_at) || new Date().toISOString(),
   }
 }
 
