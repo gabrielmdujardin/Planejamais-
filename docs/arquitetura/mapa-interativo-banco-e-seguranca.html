@@ -1,0 +1,2173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planeja+ | Mapa Interativo do Banco PostgreSQL, Segurança e Hierarquia RBAC</title>
+  <style>
+    :root {
+      --paper: #FBF8F2;
+      --paper-deep: #F2EDE3;
+      --surface: #FFFFFF;
+      --ink: #1C1A17;
+      --ink-soft: #544E46;
+      --muted: #6F685E;
+      --border: #E2DACB;
+      --primary: #0F5C46;
+      --primary-soft: rgba(15, 92, 70, 0.10);
+      --lime: #C8F169;
+      --clay: #B5552F;
+      --clay-soft: rgba(181, 85, 47, 0.10);
+      --amber: #B45309;
+      --amber-soft: rgba(180, 83, 9, 0.11);
+      --espresso: #141210;
+      --shadow: 0 12px 30px -16px rgba(28, 26, 23, 0.16);
+      --font-sans: "Geist", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "Geist Mono", "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--paper);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 16px;
+      font-family: var(--font-mono);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: var(--paper-deep);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active {
+      background: var(--primary);
+      color: var(--paper);
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .pill-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+      border: 1px solid rgba(15, 92, 70, 0.2);
+    }
+
+    /* Tab Panels */
+    .panel {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+    }
+    .panel.active {
+      display: flex;
+    }
+
+    /* ================= VIEW 1: ER INTERACTIVE MAP ================= */
+    .er-layout {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .er-sidebar {
+      width: 310px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      z-index: 20;
+    }
+
+    .sidebar-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      margin: 0 0 8px 0;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--ink);
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 92, 70, 0.15);
+    }
+
+    .domain-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink-soft);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: var(--primary);
+      color: var(--paper);
+      border-color: var(--primary);
+    }
+
+    .table-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .table-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-bottom: 3px;
+      border: 1px solid transparent;
+      transition: background 120ms ease;
+    }
+    .table-list-item:hover {
+      background: var(--paper-deep);
+    }
+    .table-list-item.selected {
+      background: var(--primary-soft);
+      border-color: rgba(15, 92, 70, 0.3);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .table-list-name {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .domain-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-right: 7px;
+    }
+
+    /* Canvas area */
+    .er-stage-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: var(--paper);
+      background-image: radial-gradient(#D9D0C1 1px, transparent 1px);
+      background-size: 22px 22px;
+      cursor: grab;
+      user-select: none;
+    }
+    .er-stage-wrap.panning { cursor: grabbing; }
+
+    .er-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 2450px;
+      height: 1750px;
+      transform-origin: 0 0;
+    }
+
+    .zone-box {
+      position: absolute;
+      border-radius: 18px;
+      border: 1.5px dashed rgba(28, 26, 23, 0.16);
+      background: rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+
+    .zone-label {
+      position: absolute;
+      top: -12px;
+      left: 16px;
+      background: var(--paper-deep);
+      border: 1px solid var(--border);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .er-svg {
+      position: absolute;
+      inset: 0;
+      width: 2450px;
+      height: 1750px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .rel-path {
+      fill: none;
+      stroke-width: 1.8;
+      opacity: 0.55;
+      transition: opacity 150ms ease, stroke-width 150ms ease;
+    }
+    .rel-path.domain { stroke: #0F5C46; }
+    .rel-path.security { stroke: #B5552F; }
+    .rel-path.trigger { stroke: #B45309; stroke-dasharray: 5 4; }
+    .rel-path.highlighted {
+      opacity: 1;
+      stroke-width: 3.2;
+      filter: drop-shadow(0 0 4px rgba(15, 92, 70, 0.35));
+    }
+    .rel-path.dimmed { opacity: 0.12; }
+
+    .rel-label-bg {
+      fill: #FBF8F2;
+      stroke: #E2DACB;
+      stroke-width: 1;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+    .rel-label-text {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      fill: #1C1A17;
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+    .rel-group.highlighted .rel-label-bg,
+    .rel-group.highlighted .rel-label-text {
+      opacity: 1;
+    }
+
+    /* Table Nodes */
+    .db-table {
+      position: absolute;
+      width: 272px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 5;
+      transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+      overflow: hidden;
+    }
+    .db-table:hover {
+      z-index: 15;
+      border-color: var(--primary);
+    }
+    .db-table.highlighted {
+      z-index: 16;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 92, 70, 0.2), var(--shadow);
+    }
+    .db-table.dimmed {
+      opacity: 0.28;
+    }
+    .db-table.focused {
+      z-index: 18;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(200, 241, 105, 0.8), 0 18px 40px -12px rgba(15, 92, 70, 0.35);
+    }
+
+    .db-table-head {
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .db-table-head.auth { background: rgba(181, 85, 47, 0.11); }
+    .db-table-head.core { background: rgba(15, 92, 70, 0.10); }
+    .db-table-head.rbac { background: #141210; color: #F2EDE3; }
+    .db-table-head.infra { background: rgba(180, 83, 9, 0.11); }
+
+    .db-table-title-wrap {
+      min-width: 0;
+    }
+
+    .db-table-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .db-table-sub {
+      font-size: 10px;
+      opacity: 0.78;
+      display: block;
+    }
+
+    .zoom-node-btn {
+      border: 1px solid rgba(128, 128, 128, 0.3);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .zoom-node-btn:hover {
+      background: var(--lime);
+      border-color: var(--ink);
+    }
+
+    .db-cols {
+      list-style: none;
+      margin: 0;
+      padding: 4px 0;
+    }
+
+    .db-col {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      border-bottom: 1px solid rgba(226, 218, 203, 0.45);
+      cursor: help;
+      transition: background 100ms ease;
+    }
+    .db-col:last-child { border-bottom: none; }
+    .db-col:hover {
+      background: var(--paper-deep);
+    }
+    .db-col.col-highlighted {
+      background: rgba(200, 241, 105, 0.35);
+    }
+
+    .col-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .col-name {
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .col-type {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .key-tag {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      letter-spacing: 0.03em;
+    }
+    .key-pk { background: #141210; color: #C8F169; }
+    .key-fk { background: rgba(15, 92, 70, 0.14); color: #0F5C46; border: 1px solid rgba(15, 92, 70, 0.3); }
+    .key-uk { background: rgba(180, 83, 9, 0.14); color: #92400E; }
+    .key-chk { background: rgba(181, 85, 47, 0.13); color: #B5552F; }
+    .key-trg { background: #F2EDE3; color: #544E46; border: 1px solid #D9D0C1; }
+
+    /* Controls overlay */
+    .canvas-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      z-index: 25;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: var(--paper-deep); border-color: var(--primary); }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 0 8px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    /* Legend Overlay */
+    .legend-overlay {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      box-shadow: var(--shadow);
+      z-index: 24;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-soft);
+    }
+
+    .line-sample {
+      width: 18px;
+      height: 2.5px;
+      display: inline-block;
+    }
+
+    /* Right Inspector Panel */
+    .er-inspector {
+      width: 345px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .inspector-box {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .inspector-box h3 {
+      margin: 4px 0 8px 0;
+      font-size: 16px;
+      font-family: var(--font-mono);
+    }
+
+    .inspector-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .rel-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      margin-top: 6px;
+      cursor: pointer;
+    }
+    .rel-chip:hover {
+      border-color: var(--primary);
+      background: var(--paper-deep);
+    }
+
+    /* Floating Hover Tooltip */
+    .hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      max-width: 340px;
+      background: var(--espresso);
+      color: #F3EFE6;
+      border: 1px solid rgba(200, 241, 105, 0.35);
+      border-radius: 12px;
+      padding: 11px 13px;
+      box-shadow: 0 20px 44px -12px rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .tooltip-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--lime);
+      color: var(--espresso);
+      margin-bottom: 5px;
+    }
+
+    .tooltip-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+
+    .tooltip-meta {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #C8F169;
+    }
+
+    /* ================= VIEW 2 & 3: FLOW & HIERARCHY ================= */
+    .scroll-panel {
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      padding: 28px 24px 60px;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-head {
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--primary);
+    }
+    .section-head h2 {
+      margin: 6px 0 8px 0;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .section-head p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      max-width: 78ch;
+      line-height: 1.55;
+    }
+
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 16px;
+    }
+
+    .flow-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      position: relative;
+      transition: border-color 150ms ease;
+    }
+    .flow-card:hover { border-color: var(--primary); }
+
+    .flow-step-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .flow-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 16px;
+    }
+
+    .flow-card p {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    .code-line {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: var(--paper-deep);
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      border-radius: 8px;
+      color: var(--ink);
+      display: block;
+      overflow-x: auto;
+    }
+
+    /* Hierarchy simulator */
+    .role-selector {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .role-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+    .role-btn:hover { border-color: var(--primary); }
+    .role-btn.active {
+      background: var(--espresso);
+      color: #F3EFE6;
+      border-color: var(--espresso);
+    }
+
+    .role-level {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--primary);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .role-btn.active .role-level { color: var(--lime); }
+
+    .role-title {
+      font-size: 14px;
+      font-weight: 700;
+      display: block;
+    }
+    .role-sub {
+      font-size: 11.5px;
+      opacity: 0.78;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .rbac-matrix-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .rbac-matrix-head {
+      padding: 16px 20px;
+      background: var(--paper-deep);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.matrix th, table.matrix td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    table.matrix th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      background: var(--paper);
+    }
+
+    .perm-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      margin: 2px;
+    }
+    .perm-no {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--clay-soft);
+      color: var(--clay);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .rules-two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+
+    .rule-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .rule-box h4 {
+      margin: 0 0 10px 0;
+      font-size: 15px;
+    }
+    .rule-box ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink-soft);
+    }
+
+    @media (max-width: 1050px) {
+      .er-sidebar { width: 220px; }
+      .er-inspector { width: 275px; }
+    }
+    @media (max-width: 820px) {
+      .topbar { flex-wrap: wrap; }
+      .er-sidebar { display: none; }
+      .er-inspector { width: 260px; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">P+</div>
+      <div>
+        <h1>Planeja+ — Arquitetura PostgreSQL 16, Segurança & RBAC</h1>
+        <p>Passe o cursor sobre qualquer tabela ou chave (PK/FK/UK/CHK) para inspecionar regras e relacionamentos</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Modos de visualizacao">
+      <button class="nav-tab active" data-tab="er">1. Mapa Interativo do Banco (25 Tabelas)</button>
+      <button class="nav-tab" data-tab="flow">2. Fluxo Completo (Seguranca & Sistema)</button>
+      <button class="nav-tab" data-tab="rbac">3. Hierarquia RH & Controle RBAC</button>
+    </nav>
+
+    <div class="topbar-meta">
+      <span class="pill-badge">PostgreSQL 16 · planeja_plus</span>
+    </div>
+  </header>
+
+  <!-- ==================== PAINEL 1: MAPA INTERATIVO ER ==================== -->
+  <section id="tab-er" class="panel active">
+    <div class="er-layout">
+      <!-- Lista lateral de tabelas -->
+      <aside class="er-sidebar">
+        <div class="sidebar-section">
+          <p class="sidebar-title">Filtrar Tabelas & Dominios</p>
+          <input id="table-search" type="search" class="search-input" placeholder="Buscar tabela ou chave (ex: event_members)..." />
+          <div class="domain-filters">
+            <button class="filter-chip active" data-domain="all">Todas (25)</button>
+            <button class="filter-chip" data-domain="auth">Autenticacao</button>
+            <button class="filter-chip" data-domain="core">Eventos</button>
+            <button class="filter-chip" data-domain="rbac">RBAC Equipe</button>
+            <button class="filter-chip" data-domain="infra">Infra / DW</button>
+          </div>
+        </div>
+        <div id="table-list" class="table-list"></div>
+      </aside>
+
+      <!-- Palco com Zoom e Pan -->
+      <div id="stage-wrap" class="er-stage-wrap">
+        <div class="legend-overlay">
+          <div class="legend-item"><span class="key-tag key-pk">PK</span> Chave Primaria</div>
+          <div class="legend-item"><span class="key-tag key-fk">FK</span> Chave Estrangeira</div>
+          <div class="legend-item"><span class="key-tag key-uk">UK</span> Unica (Unique)</div>
+          <div class="legend-item"><span class="key-tag key-chk">CHK</span> Regra / Check</div>
+          <div class="legend-item"><span class="line-sample" style="background:#0F5C46"></span> Relacao de Dominio</div>
+          <div class="legend-item"><span class="line-sample" style="background:#B5552F"></span> Seguranca & RBAC</div>
+          <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #B45309"></span> Trigger / Analytics</div>
+        </div>
+
+        <div id="er-canvas" class="er-canvas">
+          <!-- Zonas visuais -->
+          <div class="zone-box" style="left: 24px; top: 55px; width: 670px; height: 590px;">
+            <span class="zone-label">1. Identidade, Autenticacao Propria & Sessoes</span>
+          </div>
+          <div class="zone-box" style="left: 720px; top: 55px; width: 960px; height: 970px;">
+            <span class="zone-label">2. Nucleo do Dominio de Eventos, Convidados & Financeiro</span>
+          </div>
+          <div class="zone-box" style="left: 1710px; top: 55px; width: 700px; height: 970px;">
+            <span class="zone-label">3. Governanca Colaborativa RBAC (RN-002) & Auditoria</span>
+          </div>
+          <div class="zone-box" style="left: 24px; top: 675px; width: 670px; height: 350px;">
+            <span class="zone-label">4A. Armazenamento & Fila SMTP</span>
+          </div>
+          <div class="zone-box" style="left: 24px; top: 1055px; width: 2386px; height: 360px;">
+            <span class="zone-label">4B. Jobs em Segundo Plano, Staging, Data Warehouse & Views Materializadas</span>
+          </div>
+
+          <svg id="er-svg" class="er-svg" viewBox="0 0 2450 1750"></svg>
+          <div id="nodes-layer"></div>
+        </div>
+
+        <div class="canvas-controls">
+          <button class="ctrl-btn" id="btn-zoom-out" title="Diminuir Zoom">-</button>
+          <span class="zoom-readout" id="zoom-readout">70%</span>
+          <button class="ctrl-btn" id="btn-zoom-in" title="Aumentar Zoom">+</button>
+          <button class="ctrl-btn" id="btn-fit" title="Enquadrar todas as 25 tabelas">Enquadrar Tudo</button>
+          <button class="ctrl-btn" id="btn-reset-focus" title="Limpar selecao de foco">Limpar Foco</button>
+        </div>
+      </div>
+
+      <!-- Inspetor Lateral de Detalhes -->
+      <aside id="er-inspector" class="er-inspector">
+        <div class="inspector-box">
+          <span class="key-tag key-fk" id="insp-badge">GUIA DE NAVEGACAO</span>
+          <h3 id="insp-title">Banco planeja_plus</h3>
+          <p id="insp-desc" class="inspector-desc">
+            • <strong>Roda do mouse:</strong> aplica zoom no cursor.<br/>
+            • <strong>Arrastar fundo:</strong> move o mapa livremente.<br/>
+            • <strong>Passar o cursor em uma tabela ou chave:</strong> exibe a legenda detalhada e acende todas as ligacoes.<br/>
+            • <strong>Botao "Zoom" na tabela:</strong> centraliza e aproxima a tabela escolhida.
+          </p>
+        </div>
+        <div class="inspector-box" id="insp-relations-wrap">
+          <p class="sidebar-title">Comunicacoes & Chaves Relacionadas</p>
+          <div id="insp-relations" style="font-size:12px; color: var(--muted);">
+            Clique ou passe o cursor em uma tabela para visualizar todas as tabelas que ela referencia ou que dependem dela.
+          </div>
+        </div>
+        <div class="inspector-box">
+          <p class="sidebar-title">Triggers, Funcoes & Views Nativas</p>
+          <div style="font-size:12px; line-height:1.55; color: var(--ink-soft);">
+            <strong>• auth.uid() / auth.role():</strong> leem <code>SET LOCAL app.current_user_id</code>.<br/>
+            <strong>• trg_sync_public_user_to_auth:</strong> sincroniza <code>public.users</code> → <code>auth.users</code>.<br/>
+            <strong>• trg_ensure_event_owner_member:</strong> cria o <code>owner</code> em <code>event_members</code> ao inserir evento.<br/>
+            <strong>• sync_item_costs_trigger:</strong> calcula <code>unit_price</code> e <code>estimated_cost</code>.<br/>
+            <strong>• sync_guest_tokens_trigger:</strong> sincroniza <code>token</code> e timestamps de RSVP.<br/>
+            <strong>• mv_event_costs & mv_rsvp_stats:</strong> views materializadas para Analytics/PDF.
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== PAINEL 2: FLUXO COMPLETO SEGURANCA + SISTEMA ==================== -->
+  <section id="tab-flow" class="panel">
+    <div class="scroll-panel">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Fluxo Ponta a Ponta (Interface -> Edge -> RBAC -> PostgreSQL)</span>
+          <h2>Como uma acao percorre cada camada do sistema e da seguranca</h2>
+          <p>
+            Todo pedido no Planeja+ atravessa 7 barreiras antes de gravar ou retornar dados do PostgreSQL.
+            Mesmo se alguem tentar burlar o frontend via cURL ou Postman, o servidor e o banco validam identidade,
+            sessao revogavel, hierarquia RBAC por evento e integridade transacional ACID.
+          </p>
+        </div>
+
+        <div class="flow-grid">
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 01 · AUTENTICACAO & SESSAO</span>
+            <h3>Login Scrypt + JWT HMAC-SHA256</h3>
+            <p>
+              O usuario envia e-mail e senha. O backend busca <code>public.users</code> + <code>public.user_credentials</code>,
+              valida o hash <strong>scrypt-argon2id</strong> (nunca senha pura), verifica bloqueio por forca bruta (<code>locked_until</code>)
+              e grava a sessao revogavel em <code>public.user_sessions</code> emitindo cookie <code>HttpOnly</code>.
+            </p>
+            <code class="code-line">users.id -> user_credentials.user_id -> user_sessions(token_hash)</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 02 · EDGE MIDDLEWARE</span>
+            <h3>Protecao de Rotas & Rate Limiting</h3>
+            <p>
+              Antes de carregar qualquer pagina privada (<code>/dashboard</code>, <code>/event/[id]</code>),
+              <code>middleware.ts</code> valida o cookie com Web Crypto API (<code>edge-jwt.ts</code>). Rotas publicas de RSVP
+              (<code>/api/confirm/*</code>, <code>/api/public-events/*</code>) sofrem limite de 10 req/min por IP.
+            </p>
+            <code class="code-line">middleware.ts -> verifySessionJwtEdge() + checkRateLimit()</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 03 · GUARDA RBAC (RN-002)</span>
+            <h3>Autorizacao Granular por Evento</h3>
+            <p>
+              A API extrai <code>actorUserId</code> do JWT e chama <code>checkBackendEventPermission(eventId, userId, module, action)</code>.
+              Verifica em <code>public.event_members</code> se o membro esta <code>active</code>, nao expirou e possui a acao na matriz JSONB.
+            </p>
+            <code class="code-line">events.id + users.id -> event_members(role, status, permissions)</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 04 · AUDITORIA DE TENTATIVAS</span>
+            <h3>Registro Automatico de Bloqueios e Sucessos</h3>
+            <p>
+              Se um Auxiliar de RH tentar excluir um gasto financeiro sem permissao, a requisicao e barrada com <strong>HTTP 403</strong>
+              e a tentativa e gravada imediatamente em <code>public.event_audit_logs</code> com <code>allowed = false</code> e o motivo.
+            </p>
+            <code class="code-line">INSERT INTO event_audit_logs (actor_user_id, action, allowed, reason)</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 05 · CONTEXTO DE SESSAO SQL</span>
+            <h3>Injecao Segura na Transacao PostgreSQL</h3>
+            <p>
+              Ao abrir a transacao (<code>BEGIN</code>), o driver <code>lib/db/postgres.ts</code> injeta o ID do usuario autenticado
+              com <code>SET LOCAL app.current_user_id</code>. As funcoes <code>auth.uid()</code> e <code>has_event_permission()</code>
+              leem essa variavel dentro do PostgreSQL.
+            </p>
+            <code class="code-line">BEGIN; SELECT set_config('app.current_user_id', $1, true); ... COMMIT;</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 06 · TRIGGERS & CONSTRAINTS ACID</span>
+            <h3>Integridade Garantida Dentro do Banco</h3>
+            <p>
+              Ao inserir um evento, <code>trg_ensure_event_owner_member</code> cria o dono em <code>event_members</code>.
+              Ao inserir um item financeiro, <code>sync_item_costs_trigger</code> calcula <code>unit_price</code>.
+              Chaves <code>CHECK</code> impedem valores negativos, e indices unicos parciais impedem 2 proprietarios ativos.
+            </p>
+            <code class="code-line">CREATE UNIQUE INDEX idx_event_members_single_active_owner</code>
+          </div>
+
+          <div class="flow-card">
+            <span class="flow-step-num">ETAPA 07 · E-MAILS, ARQUIVOS & DW</span>
+            <h3>Efeitos Colaterais & Analytics</h3>
+            <p>
+              Convites geram token CSPRNG (128 bits) em <code>guests</code> / <code>event_invitations</code> e registram envio em
+              <code>email_outbox</code> (SMTP / Mailpit). Uploads salvam metadados e SHA-256 em <code>stored_files</code>.
+              Jobs alimentam <code>stg_*</code>, <code>facts_daily_events</code> e views <code>mv_*</code>.
+            </p>
+            <code class="code-line">email_outbox + stored_files(checksum_sha256) + mv_rsvp_stats</code>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAINEL 3: HIERARQUIA RH & RBAC ==================== -->
+  <section id="tab-rbac" class="panel">
+    <div class="scroll-panel">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Hierarquia Corporativa Aplicada (RN-002 · RF-039 a RF-043)</span>
+          <h2>Como um usuario controla o acesso de outros na gestao de eventos</h2>
+          <p>
+            Clique nos papeis abaixo para simular como o <strong>Chefe de RH</strong> controla o <strong>Coordenador de RH</strong>,
+            os <strong>Auxiliares de RH</strong>, o <strong>Visualizador</strong> e a <strong>Diretoria Externa</strong> dentro de um mesmo evento.
+            A hierarquia e por evento: um colaborador pode gerenciar um evento sem enxergar outros eventos confidenciais da empresa.
+          </p>
+        </div>
+
+        <div id="role-selector" class="role-selector"></div>
+
+        <div class="rbac-matrix-card">
+          <div class="rbac-matrix-head">
+            <div>
+              <strong id="selected-role-title" style="font-size:15px;">Chefe de RH</strong>
+              <span id="selected-role-desc" style="display:block; font-size:12.5px; color:var(--muted); margin-top:2px;"></span>
+            </div>
+            <span class="pill-badge" id="selected-role-badge">hierarchy_level: 100</span>
+          </div>
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>Modulo do Sistema</th>
+                <th>Tabela(s) Impactadas no PostgreSQL</th>
+                <th>Acoes Autorizadas</th>
+                <th>Bloqueios Garantidos pelo Sistema</th>
+              </tr>
+            </thead>
+            <tbody id="rbac-matrix-body"></tbody>
+          </table>
+        </div>
+
+        <div class="rules-two-col">
+          <div class="rule-box">
+            <h4>Como funciona o controle de subordinados (Anti-Escalacao)</h4>
+            <ul>
+              <li><strong>Regra de Nivel (<code>hierarchy_level</code>):</strong> Um ator so pode convidar, editar ou revogar membros com peso <strong>inferior</strong> ao seu (100 &gt; 80 &gt; 50 &gt; 20 &gt; 10).</li>
+              <li><strong>Auto-elevacao bloqueada:</strong> Nenhum membro pode editar as proprias permissoes via UI ou API (<code>canActorModifyMemberPermissions</code> rejeita).</li>
+              <li><strong>Dono unico e protegido:</strong> O indice <code>idx_event_members_single_active_owner</code> garante exatamente 1 <code>owner</code> ativo por evento. Nem o Coordenador (<code>admin</code>) pode rebaixar ou remover o Chefe de RH (<code>owner</code>).</li>
+              <li><strong>Transferencia formal de titularidade (RF-043):</strong> Exclusiva do <code>owner</code> via funcao SQL <code>transfer_event_ownership()</code> com confirmacao nominal do titulo do evento.</li>
+            </ul>
+          </div>
+          <div class="rule-box">
+            <h4>Exemplo pratico no RH (Dia a dia)</h4>
+            <ul>
+              <li><strong>1. Chefe de RH cria o evento:</strong> Trigger grava ele como <code>owner</code> (100).</li>
+              <li><strong>2. Convida o Coordenador de RH como <code>admin</code> (80):</strong> Ele coordena toda a operacao, fornecedores e aprova acompanhantes, mas nao pode apagar o evento.</li>
+              <li><strong>3. Convida 2 Auxiliares de RH como <code>collaborator</code> (50):</strong> O Auxiliar de Recepcao recebe preset <code>guests_rsvp</code> (nao enxerga orcamento/contratos); o Auxiliar Financeiro recebe preset <code>financial</code> (lanca notas fiscais, mas nao aprova convidados VIP).</li>
+              <li><strong>4. Link da Diretoria (<code>external_host</code> 10):</strong> Link somente leitura com <code>host_view_token</code> para acompanhar confirmacoes e cardapio sem login.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="hover-tooltip" class="hover-tooltip"></div>
+
+<script>
+// ================= DEFINICAO COMPLETA DAS 25 TABELAS REAIS DO BANCO planeja_plus =================
+const TABLES = [
+  // ZONA 1: AUTH & SEGURANCA
+  {
+    id: "users",
+    schema: "public",
+    domain: "auth",
+    x: 40, y: 105,
+    title: "Tabela central de contas de usuarios",
+    desc: "Armazena o perfil de todo organizador ou membro autenticado. Ao inserir ou atualizar, a trigger trg_sync_public_user_to_auth espelha automaticamente para auth.users.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "Identificador unico UUIDv4 gerado por gen_random_uuid(). Referenciado por events, contacts, event_members, user_sessions e user_credentials." },
+      { name: "email", type: "text", keys: ["UK"], info: "E-mail unico de login (RN-001). Impede contas duplicadas no sistema." },
+      { name: "name", type: "text", keys: [], info: "Nome de exibicao do organizador nos convites e auditoria." },
+      { name: "email_verified", type: "bool", keys: [], info: "Indica se o e-mail ja foi confirmado via token em auth_tokens." },
+      { name: "calendar_feed_token", type: "text", keys: ["UK"], info: "Token de 128 bits CSPRNG para exportacao publica de agenda iCal (.ics) sem expor senha." },
+      { name: "metadata", type: "jsonb", keys: ["TRG"], info: "Dispara trg_sync_public_user_to_auth para atualizar auth.users." }
+    ]
+  },
+  {
+    id: "auth_users",
+    schema: "auth",
+    domain: "auth",
+    x: 390, y: 105,
+    title: "Espelho interno de identidade",
+    desc: "Tabela mantida no schema auth para compatibilidade com auth.uid(). Atualizada exclusivamente pela trigger trg_sync_public_user_to_auth.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK", "TRG"], info: "Mesmo UUID de public.users.id, mantido sincronizado via trigger SECURITY DEFINER." },
+      { name: "email", type: "text", keys: ["UK"], info: "E-mail sincronizado com public.users." },
+      { name: "raw_user_meta_data", type: "jsonb", keys: [], info: "Metadados consolidados (name, phone, location, avatar_url)." },
+      { name: "email_confirmed_at", type: "timestamptz", keys: [], info: "Data/hora da confirmacao de e-mail." }
+    ]
+  },
+  {
+    id: "user_credentials",
+    schema: "public",
+    domain: "auth",
+    x: 40, y: 395,
+    title: "Cofre de senhas & protecao brute-force",
+    desc: "Isola hashes criptograficos Scrypt/Argon2id e contadores de bloqueio de login da tabela public.users (nunca retorna em queries de perfil).",
+    cols: [
+      { name: "user_id", type: "uuid", keys: ["PK", "FK"], target: "users", info: "FK para public.users(id) ON DELETE CASCADE. Relacao estrita 1:1 com o usuario." },
+      { name: "password_hash", type: "text", keys: [], info: "Hash criptografico com salt aleatorio (N=16384, r=8, p=1 via node:crypto scrypt). Nunca armazena senha em texto puro." },
+      { name: "algorithm", type: "text", keys: [], info: "Identificador do algoritmo ('scrypt-argon2id')." },
+      { name: "failed_login_attempts", type: "int", keys: ["CHK"], info: "CHECK >= 0. Conta tentativas invalidas consecutivas para bloqueio temporario." },
+      { name: "locked_until", type: "timestamptz", keys: [], info: "Timestamp ate quando a conta fica bloqueada contra ataques de forca bruta." }
+    ]
+  },
+  {
+    id: "user_sessions",
+    schema: "public",
+    domain: "auth",
+    x: 390, y: 315,
+    title: "Sessoes ativas e revogacao (RF-002 / RF-003)",
+    desc: "Permite invalidar sessoes imediatamente no logout ou troca de senha, evitando que tokens JWT roubados continuem validos.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da sessao embutido no payload do JWT (claim jti/sid)." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE CASCADE. Ao excluir conta (LGPD), todas as sessoes somem." },
+      { name: "token_hash", type: "text", keys: ["UK"], info: "Hash SHA-256 unico do token de sessao (nunca guarda o cookie em claro no banco)." },
+      { name: "ip_address", type: "text", keys: [], info: "IP de origem registrado no login para rastreabilidade." },
+      { name: "expires_at", type: "timestamptz", keys: [], info: "Expiracao da sessao." },
+      { name: "revoked_at", type: "timestamptz", keys: [], info: "Quando preenchido, encerra o acesso da sessao instantaneamente." }
+    ]
+  },
+  {
+    id: "auth_tokens",
+    schema: "public",
+    domain: "auth",
+    x: 390, y: 505,
+    title: "Tokens de uso unico (E-mail / Senha)",
+    desc: "Controla tokens temporarios de confirmacao de cadastro e recuperacao de senha.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "Identificador do token." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE CASCADE." },
+      { name: "token_hash", type: "text", keys: ["UK"], info: "Hash unico do token enviado por e-mail." },
+      { name: "token_type", type: "text", keys: ["CHK"], info: "CHECK IN ('email_verification', 'password_reset', 'email_change')." },
+      { name: "consumed_at", type: "timestamptz", keys: [], info: "Garante uso unico (impede replay attack)." }
+    ]
+  },
+
+  // ZONA 2: NUCLEO DE EVENTOS
+  {
+    id: "events",
+    schema: "public",
+    domain: "core",
+    x: 750, y: 105,
+    title: "Entidade central de cada evento",
+    desc: "Concentra configuracoes do evento, regime financeiro (orcamento vs rateio), politica de acompanhantes e tokens publicos. Ao inserir, dispara trg_ensure_event_owner_member.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK", "TRG"], info: "Chave primaria do evento. Dispara trg_ensure_event_owner_member para criar o dono em event_members." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE CASCADE. Proprietario titular atual do evento (atualizado em transfer_event_ownership)." },
+      { name: "title", type: "text", keys: [], info: "Titulo oficial do evento (tambem usado na confirmacao nominal de exclusao/transferencia)." },
+      { name: "financial_mode", type: "text", keys: ["CHK"], info: "CHECK IN ('corporate_budget', 'collaborative_split'). Define teto de verba ou rateio por confirmado." },
+      { name: "start_date", type: "date", keys: [], info: "Data estruturada (OID 1082 preservado como string YYYY-MM-DD pelo driver)." },
+      { name: "capacity", type: "int", keys: ["CHK"], info: "CHECK >= 0 ou NULL. Limite maximo de participantes (RN-005)." },
+      { name: "budget_estimated", type: "numeric", keys: ["CHK"], info: "CHECK >= 0 ou NULL. Teto orcamentario corporativo." },
+      { name: "public_invite_token", type: "text", keys: ["UK"], info: "Token exclusivo para link publico de inscricao (/convite/[token])." },
+      { name: "host_view_token", type: "text", keys: ["UK"], info: "Token exclusivo para portal somente-leitura do anfitriao (/event/[id]/host-view)." }
+    ]
+  },
+  {
+    id: "guests",
+    schema: "public",
+    domain: "core",
+    x: 1120, y: 105,
+    title: "Convidados, RSVP e tokens nominais",
+    desc: "Registra convidados diretos e solicitacoes publicas. Possui trigger sync_guest_tokens_trigger para manter token/confirmation_token e datas de resposta.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "Identificador unico do convidado no evento." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE. Excluir evento remove todos seus convidados." },
+      { name: "email", type: "text", keys: ["UK"], info: "Indice unico composto (event_id, lower(email)) quando nao vazio: impede duplicidade no mesmo evento." },
+      { name: "status", type: "text", keys: ["CHK"], info: "CHECK IN ('awaiting_approval', 'pending', 'confirmed', 'declined', 'expired', 'cancelled')." },
+      { name: "token", type: "text", keys: ["UK", "TRG"], info: "Token CSPRNG do convite nominal (/confirm/[token]). Sincronizado com confirmation_token." },
+      { name: "source", type: "text", keys: ["CHK"], info: "CHECK IN ('manual', 'public_request', 'public_invite'). Origem do convidado." },
+      { name: "approved_by", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL. Auditoria de qual usuario aprovou o ingresso." }
+    ]
+  },
+  {
+    id: "guest_companions",
+    schema: "public",
+    domain: "core",
+    x: 1410, y: 105,
+    title: "Acompanhantes com aprovacao individual",
+    desc: "Permite moderar cada acompanhante separadamente do titular (RN-006).",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "Identificador do acompanhante." },
+      { name: "guest_id", type: "uuid", keys: ["FK"], target: "guests", info: "FK -> public.guests(id) ON DELETE CASCADE. Vinculado ao convidado titular." },
+      { name: "name", type: "text", keys: [], info: "Nome do acompanhante." },
+      { name: "status", type: "text", keys: ["CHK"], info: "CHECK IN ('awaiting_approval', 'approved', 'rejected', 'cancelled'). So entra na contagem se 'approved'." },
+      { name: "approved_by", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL. Quem aprovou ou recusou o acompanhante." }
+    ]
+  },
+  {
+    id: "items",
+    schema: "public",
+    domain: "core",
+    x: 1120, y: 425,
+    title: "Custos, contratos & fornecedores",
+    desc: "Controla lancamentos financeiros do evento. Trigger sync_item_costs_trigger sincroniza price, estimated_cost e unit_price.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do item financeiro." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "price", type: "numeric", keys: ["CHK", "TRG"], info: "CHECK >= 0. Valor efetivo do item. Sincronizado com estimated_cost via sync_item_costs_trigger." },
+      { name: "payment_status", type: "text", keys: ["CHK"], info: "CHECK IN ('pending', 'partial', 'paid', 'estimated', 'cancelled'). Itens 'cancelled' nao somam no total." },
+      { name: "due_date", type: "date", keys: [], info: "Data de vencimento do contrato/fatura." },
+      { name: "assigned_to", type: "jsonb", keys: [], info: "Lista JSON de responsaveis pela entrega/pagamento." }
+    ]
+  },
+  {
+    id: "event_photos",
+    schema: "public",
+    domain: "core",
+    x: 1410, y: 425,
+    title: "Galeria fotografica do evento",
+    desc: "Metadados das fotos exibidas na aba Galeria (arquivos reais gravados em stored_files / storage local).",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da foto na galeria." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "url", type: "text", keys: [], info: "URL servida via /api/storage/event-photos/[filename]." },
+      { name: "uploaded_by", type: "text", keys: [], info: "Nome do membro/organizador que realizou o envio." }
+    ]
+  },
+  {
+    id: "contacts",
+    schema: "public",
+    domain: "core",
+    x: 750, y: 525,
+    title: "Agenda de contatos reutilizaveis",
+    desc: "Catalogo pessoal do usuario para importacao rapida em multiplos eventos (RF-036).",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do contato." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE CASCADE. Isolado por organizador (RNF-005)." },
+      { name: "name", type: "text", keys: [], info: "Nome completo do contato." },
+      { name: "lists", type: "text[]", keys: [], info: "IDs das listas as quais este contato pertence." }
+    ]
+  },
+  {
+    id: "contact_lists",
+    schema: "public",
+    domain: "core",
+    x: 750, y: 745,
+    title: "Listas segmentadas de contatos",
+    desc: "Agrupa contatos (ex.: Diretoria, Engenharia, Familia) para convite em lote.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da lista." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE CASCADE." },
+      { name: "name", type: "text", keys: [], info: "Nome da lista." },
+      { name: "contacts", type: "text[]", keys: [], info: "Array de IDs de contatos membros." }
+    ]
+  },
+
+  // ZONA 3: RBAC & AUDITORIA (RN-002)
+  {
+    id: "event_roles",
+    schema: "public",
+    domain: "rbac",
+    x: 1740, y: 105,
+    title: "Catalogo de niveis hierarquicos",
+    desc: "Define os 5 papeis oficiais e seu peso hierarquico (10 a 100) para impedir escalacao de privilegios.",
+    cols: [
+      { name: "code", type: "text", keys: ["PK", "CHK"], info: "CHECK IN ('owner', 'admin', 'collaborator', 'viewer', 'external_host')." },
+      { name: "name", type: "text", keys: [], info: "Rotulo oficial: Proprietario, Administrador, Colaborador, Visualizador, Anfitriao Externo." },
+      { name: "hierarchy_level", type: "int", keys: ["CHK"], info: "Peso 100 (owner), 80 (admin), 50 (collaborator), 20 (viewer), 10 (external_host). Um ator so gerencia pesos abaixo do seu." }
+    ]
+  },
+  {
+    id: "event_permissions",
+    schema: "public",
+    domain: "rbac",
+    x: 2070, y: 105,
+    title: "Catalogo de permissoes por modulo",
+    desc: "Matriz mestra combinando os 8 modulos do sistema e as 9 acoes possiveis.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da permissao cadastrada." },
+      { name: "module", type: "text", keys: ["UK", "CHK"], info: "Modulo: event, guests, requests, financial, photos, analytics, reports, team." },
+      { name: "action", type: "text", keys: ["UK", "CHK"], info: "Acao: view, create, edit, delete, approve, export, manage_permissions, transfer_ownership, delete_event." }
+    ]
+  },
+  {
+    id: "event_members",
+    schema: "public",
+    domain: "rbac",
+    x: 1740, y: 350,
+    title: "Membros vinculados ao evento (Nucleo RBAC)",
+    desc: "Conecta usuario + evento + papel + matriz JSONB de permissoes. Possui indice unico parcial garantindo APENAS 1 owner ativo por evento.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do vinculo do membro com o evento." },
+      { name: "event_id", type: "uuid", keys: ["FK", "UK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE. Indice unico parcial: WHERE role='owner' AND status='active'." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL. Preenchido ao aceitar convite." },
+      { name: "email", type: "text", keys: ["UK"], info: "Unico por evento: (event_id, lower(email)). Impede convidar o mesmo e-mail 2x." },
+      { name: "role", type: "text", keys: ["FK"], target: "event_roles", info: "FK -> public.event_roles(code). Define teto maximo de privilegios do membro." },
+      { name: "status", type: "text", keys: ["CHK"], info: "CHECK IN ('pending', 'active', 'declined', 'revoked', 'expired'). Revoked bloqueia na hora." },
+      { name: "preset", type: "text", keys: ["CHK"], info: "Escopo inicial para colaborador: financial, guests_rsvp, media_photos, full_operational." },
+      { name: "permissions", type: "jsonb", keys: [], info: "Mapa { module: action[] } lido pela funcao SQL has_event_permission()." },
+      { name: "invited_by", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id). Rastreia quem convidou este membro." }
+    ]
+  },
+  {
+    id: "event_member_permissions",
+    schema: "public",
+    domain: "rbac",
+    x: 2085, y: 350,
+    title: "Normalizacao relacional de permissoes",
+    desc: "Espelho relacional opcional por tupla (member_id, module, action) garantindo integridade estrita no PostgreSQL.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da permissao granular." },
+      { name: "member_id", type: "uuid", keys: ["FK", "UK"], target: "event_members", info: "FK -> public.event_members(id) ON DELETE CASCADE." },
+      { name: "module", type: "text", keys: ["UK", "CHK"], info: "Nome do modulo autorizado." },
+      { name: "action", type: "text", keys: ["UK", "CHK"], info: "Acao autorizada." },
+      { name: "allowed", type: "bool", keys: [], info: "Flag booleana de liberacao." }
+    ]
+  },
+  {
+    id: "event_invitations",
+    schema: "public",
+    domain: "rbac",
+    x: 2085, y: 645,
+    title: "Convites formais de equipe com expiracao",
+    desc: "Controla aceite, recusa e prazo de validade (expires_at) de convites enviados para novos membros.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do convite formal." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "member_id", type: "uuid", keys: ["FK"], target: "event_members", info: "FK -> public.event_members(id) ON DELETE CASCADE." },
+      { name: "role", type: "text", keys: ["FK"], target: "event_roles", info: "FK -> public.event_roles(code)." },
+      { name: "token_hash", type: "text", keys: ["UK"], info: "Hash do token secreto de aceite." },
+      { name: "invited_by", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL." }
+    ]
+  },
+  {
+    id: "event_audit_logs",
+    schema: "public",
+    domain: "rbac",
+    x: 1740, y: 745,
+    title: "Trilha imutavel de auditoria de seguranca",
+    desc: "Registra toda acao sensivel, alteracao de permissao, transferencia de dono e tentativas bloqueadas (allowed=false).",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do evento de auditoria." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "actor_user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL. Quem tentou ou executou a acao." },
+      { name: "target_user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL. Usuario afetado (ex.: membro promovido ou revogado)." },
+      { name: "action", type: "text", keys: [], info: "Codigo da acao (ex.: team.member_invited, security.permission_change_blocked, ownership_transferred)." },
+      { name: "allowed", type: "bool", keys: [], info: "true = autorizado; false = bloqueado pelo guarda RBAC." }
+    ]
+  },
+
+  // ZONA 4A: STORAGE E OUTBOX
+  {
+    id: "stored_files",
+    schema: "public",
+    domain: "infra",
+    x: 40, y: 725,
+    title: "Storage local de arquivos com checksum",
+    desc: "Substitui o Supabase Storage mantendo validacao MIME, limite de 10 MB e integridade SHA-256 em disco.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do arquivo armazenado." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "user_id", type: "uuid", keys: ["FK"], target: "users", info: "FK -> public.users(id) ON DELETE SET NULL." },
+      { name: "bucket", type: "text", keys: ["CHK"], info: "CHECK IN ('event-photos', 'avatars', 'documents', 'attachments')." },
+      { name: "size_bytes", type: "int", keys: ["CHK"], info: "CHECK 0..10485760 (10 MB max)." },
+      { name: "checksum_sha256", type: "text", keys: [], info: "Hash criptografico do binario salvo no volume local." }
+    ]
+  },
+  {
+    id: "email_outbox",
+    schema: "public",
+    domain: "infra",
+    x: 390, y: 725,
+    title: "Fila e historico de e-mails SMTP",
+    desc: "Audita cada e-mail enviado pelo Nodemailer (Mailpit em dev ou SMTP em producao) com contagem de retentativas.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da mensagem." },
+      { name: "to_email", type: "text", keys: [], info: "Destinatario do convite, confirmacao ou recuperacao." },
+      { name: "template", type: "text", keys: [], info: "Identificador do template HTML." },
+      { name: "status", type: "text", keys: ["CHK"], info: "CHECK IN ('queued', 'sent', 'captured_mailpit', 'failed')." },
+      { name: "message_id", type: "text", keys: [], info: "Message-ID retornado pelo servidor SMTP." }
+    ]
+  },
+
+  // ZONA 4B: JOBS & DATA WAREHOUSE
+  {
+    id: "job_runs",
+    schema: "public",
+    domain: "infra",
+    x: 40, y: 1110,
+    title: "Execucoes de rotinas agendadas (Cron)",
+    desc: "Registra execucoes de /api/jobs/* protegidas por Bearer CRON_SECRET.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da execucao do job." },
+      { name: "job_name", type: "varchar", keys: [], info: "Nome do job (daily-aggregate, cleanup, pending-invites, calendar-sync)." },
+      { name: "status", type: "varchar", keys: ["CHK"], info: "CHECK IN ('running', 'completed', 'failed')." },
+      { name: "duration_ms", type: "int", keys: [], info: "Tempo de execucao em milissegundos." }
+    ]
+  },
+  {
+    id: "job_logs",
+    schema: "public",
+    domain: "infra",
+    x: 390, y: 1110,
+    title: "Logs estruturados dos jobs",
+    desc: "Detalhes de eventos/erros emitidos durante cada job_run.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID da linha de log." },
+      { name: "job_run_id", type: "uuid", keys: ["FK"], target: "job_runs", info: "FK -> public.job_runs(id) ON DELETE CASCADE." },
+      { name: "level", type: "varchar", keys: ["CHK"], info: "CHECK IN ('info', 'warn', 'error')." },
+      { name: "message", type: "text", keys: [], info: "Descricao do processamento." }
+    ]
+  },
+  {
+    id: "stg_event_costs",
+    schema: "public",
+    domain: "infra",
+    x: 750, y: 1110,
+    title: "Staging de custos por evento",
+    desc: "Tabela intermediaria para agregacao analitica diaria (alimentada por daily-aggregate).",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do snapshot de custo." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "total_cost", type: "numeric", keys: [], info: "Total calculado dos itens nao cancelados." },
+      { name: "items_count", type: "int", keys: [], info: "Quantidade de itens considerados." }
+    ]
+  },
+  {
+    id: "stg_rsvp_stats",
+    schema: "public",
+    domain: "infra",
+    x: 1120, y: 1110,
+    title: "Staging de taxas de RSVP",
+    desc: "Snapshots historicos de confirmados, pendentes e recusados por evento.",
+    cols: [
+      { name: "id", type: "uuid", keys: ["PK"], info: "ID do snapshot de RSVP." },
+      { name: "event_id", type: "uuid", keys: ["FK"], target: "events", info: "FK -> public.events(id) ON DELETE CASCADE." },
+      { name: "confirmed_count", type: "int", keys: [], info: "Total de confirmados." },
+      { name: "pending_count", type: "int", keys: [], info: "Total pendente." },
+      { name: "declined_count", type: "int", keys: [], info: "Total recusado." }
+    ]
+  },
+  {
+    id: "facts_daily_events",
+    schema: "public",
+    domain: "infra",
+    x: 1490, y: 1110,
+    title: "Fato diaria consolidada (DW)",
+    desc: "Serie temporal diaria usada para graficos executivos e comparativos historicos.",
+    cols: [
+      { name: "date", type: "date", keys: ["PK"], info: "Data de referencia (chave primaria diaria)." },
+      { name: "total_events", type: "int", keys: [], info: "Volume de eventos consolidados no dia." },
+      { name: "total_guests", type: "int", keys: [], info: "Total de convidados consolidados." },
+      { name: "total_cost", type: "numeric", keys: [], info: "Somatorio financeiro consolidado." }
+    ]
+  }
+];
+
+const RELATIONS = [
+  { from: "users", fromCol: "id", to: "auth_users", toCol: "id", kind: "trigger", label: "1:1 trg_sync_public_user_to_auth" },
+  { from: "user_credentials", fromCol: "user_id", to: "users", toCol: "id", kind: "security", label: "1:1 FK CASCADE" },
+  { from: "user_sessions", fromCol: "user_id", to: "users", toCol: "id", kind: "security", label: "N:1 FK CASCADE" },
+  { from: "auth_tokens", fromCol: "user_id", to: "users", toCol: "id", kind: "security", label: "N:1 FK CASCADE" },
+
+  { from: "events", fromCol: "user_id", to: "users", toCol: "id", kind: "domain", label: "N:1 Dono Titular" },
+  { from: "contacts", fromCol: "user_id", to: "users", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+  { from: "contact_lists", fromCol: "user_id", to: "users", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+
+  { from: "guests", fromCol: "event_id", to: "events", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+  { from: "guests", fromCol: "approved_by", to: "users", toCol: "id", kind: "security", label: "N:1 Aprovador" },
+  { from: "guest_companions", fromCol: "guest_id", to: "guests", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+  { from: "guest_companions", fromCol: "approved_by", to: "users", toCol: "id", kind: "security", label: "N:1 Aprovador" },
+  { from: "items", fromCol: "event_id", to: "events", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+  { from: "event_photos", fromCol: "event_id", to: "events", toCol: "id", kind: "domain", label: "N:1 FK CASCADE" },
+
+  { from: "events", fromCol: "id", to: "event_members", toCol: "event_id", kind: "trigger", label: "Trigger cria owner" },
+  { from: "event_members", fromCol: "event_id", to: "events", toCol: "id", kind: "security", label: "N:1 FK CASCADE" },
+  { from: "event_members", fromCol: "user_id", to: "users", toCol: "id", kind: "security", label: "N:1 Membro" },
+  { from: "event_members", fromCol: "role", to: "event_roles", toCol: "code", kind: "security", label: "N:1 Papel RBAC" },
+  { from: "event_member_permissions", fromCol: "member_id", to: "event_members", toCol: "id", kind: "security", label: "N:1 Matriz" },
+  { from: "event_invitations", fromCol: "event_id", to: "events", toCol: "id", kind: "security", label: "N:1 Convite" },
+  { from: "event_invitations", fromCol: "member_id", to: "event_members", toCol: "id", kind: "security", label: "N:1 Membro" },
+  { from: "event_invitations", fromCol: "role", to: "event_roles", toCol: "code", kind: "security", label: "N:1 Papel" },
+  { from: "event_audit_logs", fromCol: "event_id", to: "events", toCol: "id", kind: "security", label: "N:1 Auditoria" },
+  { from: "event_audit_logs", fromCol: "actor_user_id", to: "users", toCol: "id", kind: "security", label: "N:1 Ator" },
+
+  { from: "stored_files", fromCol: "event_id", to: "events", toCol: "id", kind: "domain", label: "N:1 Anexos" },
+  { from: "stored_files", fromCol: "user_id", to: "users", toCol: "id", kind: "domain", label: "N:1 Uploader" },
+  { from: "job_logs", fromCol: "job_run_id", to: "job_runs", toCol: "id", kind: "trigger", label: "N:1 Logs" },
+  { from: "stg_event_costs", fromCol: "event_id", to: "events", toCol: "id", kind: "trigger", label: "Staging Custos" },
+  { from: "stg_rsvp_stats", fromCol: "event_id", to: "events", toCol: "id", kind: "trigger", label: "Staging RSVP" }
+];
+
+// ================= RENDERIZACAO DO MAPA ER + ZOOM/PAN + TOOLTIPS =================
+const domainColors = { auth: "#B5552F", core: "#0F5C46", rbac: "#141210", infra: "#B45309" };
+const domainLabels = { auth: "Autenticacao", core: "Dominio", rbac: "RBAC & Auditoria", infra: "Infra / Analytics" };
+const headClassMap = { auth: "auth", core: "core", rbac: "rbac", infra: "infra" };
+
+const nodesLayer = document.getElementById("nodes-layer");
+const svgLayer = document.getElementById("er-svg");
+const tableListEl = document.getElementById("table-list");
+const stageWrap = document.getElementById("stage-wrap");
+const erCanvas = document.getElementById("er-canvas");
+const tooltip = document.getElementById("hover-tooltip");
+
+let scale = 0.62;
+let panX = 20;
+let panY = 20;
+let selectedTableId = null;
+let currentFilter = "all";
+
+function applyTransform() {
+  erCanvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  document.getElementById("zoom-readout").textContent = `${Math.round(scale * 100)}%`;
+}
+
+function showTooltip(e, badge, title, body, meta) {
+  tooltip.innerHTML = `
+    <span class="tooltip-badge">${badge}</span>
+    <div class="tooltip-title">${title}</div>
+    <div>${body}</div>
+    ${meta ? `<div class="tooltip-meta">${meta}</div>` : ""}
+  `;
+  tooltip.style.display = "block";
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const pad = 14;
+  const rect = tooltip.getBoundingClientRect();
+  let left = e.clientX + pad;
+  let top = e.clientY + pad;
+  if (left + rect.width > window.innerWidth - 10) left = e.clientX - rect.width - pad;
+  if (top + rect.height > window.innerHeight - 10) top = e.clientY - rect.height - pad;
+  tooltip.style.left = `${Math.max(8, left)}px`;
+  tooltip.style.top = `${Math.max(8, top)}px`;
+}
+
+function hideTooltip() {
+  tooltip.style.display = "none";
+}
+
+function buildNodes() {
+  nodesLayer.innerHTML = "";
+  TABLES.forEach((t) => {
+    const el = document.createElement("div");
+    el.className = "db-table";
+    el.id = `node-${t.id}`;
+    el.dataset.domain = t.domain;
+    el.style.left = `${t.x}px`;
+    el.style.top = `${t.y}px`;
+
+    const head = document.createElement("div");
+    head.className = `db-table-head ${headClassMap[t.domain]}`;
+    head.innerHTML = `
+      <div class="db-table-title-wrap">
+        <span class="db-table-name">${t.schema}.${t.id}</span>
+        <span class="db-table-sub">${t.title}</span>
+      </div>
+      <button class="zoom-node-btn" type="button" title="Dar zoom nesta tabela">Zoom</button>
+    `;
+
+    head.addEventListener("mouseenter", (e) => {
+      highlightEntity(t.id);
+      const relCount = RELATIONS.filter((r) => r.from === t.id || r.to === t.id).length;
+      showTooltip(
+        e,
+        `${domainLabels[t.domain]} · TABELA`,
+        `${t.schema}.${t.id}`,
+        t.desc,
+        `Conexoes no grafo: ${relCount} relacionamento(s) · Clique para travar foco`
+      );
+    });
+    head.addEventListener("mousemove", moveTooltip);
+    head.addEventListener("mouseleave", () => {
+      hideTooltip();
+      if (!selectedTableId) clearHighlights();
+      else highlightEntity(selectedTableId);
+    });
+    head.addEventListener("click", (e) => {
+      if (e.target.closest(".zoom-node-btn")) {
+        e.stopPropagation();
+        zoomToTable(t.id);
+        return;
+      }
+      selectedTableId = selectedTableId === t.id ? null : t.id;
+      updateSelectionUI();
+    });
+
+    const ul = document.createElement("ul");
+    ul.className = "db-cols";
+
+    t.cols.forEach((col) => {
+      const li = document.createElement("li");
+      li.className = "db-col";
+      li.id = `col-${t.id}-${col.name}`;
+
+      const tagsHtml = col.keys
+        .map((k) => {
+          const cls = k === "PK" ? "key-pk" : k === "FK" ? "key-fk" : k === "UK" ? "key-uk" : k === "CHK" ? "key-chk" : "key-trg";
+          return `<span class="key-tag ${cls}">${k}</span>`;
+        })
+        .join("");
+
+      li.innerHTML = `
+        <div class="col-left">
+          ${tagsHtml}
+          <span class="col-name">${col.name}</span>
+        </div>
+        <span class="col-type">${col.type}</span>
+      `;
+
+      li.addEventListener("mouseenter", (e) => {
+        e.stopPropagation();
+        highlightColumn(t.id, col);
+        const keyLabel = col.keys.length ? col.keys.join(" + ") : "COLUNA";
+        const metaInfo = col.target
+          ? `Comunica com: public.${col.target}`
+          : `Tipo PostgreSQL: ${col.type}`;
+        showTooltip(e, keyLabel, `${t.schema}.${t.id}.${col.name}`, col.info, metaInfo);
+      });
+      li.addEventListener("mousemove", moveTooltip);
+      li.addEventListener("mouseleave", () => {
+        hideTooltip();
+        document.querySelectorAll(".db-col.col-highlighted").forEach((c) => c.classList.remove("col-highlighted"));
+        if (!selectedTableId) clearHighlights();
+        else highlightEntity(selectedTableId);
+      });
+
+      ul.appendChild(li);
+    });
+
+    el.appendChild(head);
+    el.appendChild(ul);
+    nodesLayer.appendChild(el);
+  });
+}
+
+function drawRelations() {
+  svgLayer.innerHTML = `
+    <defs>
+      <marker id="arr-domain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0F5C46" />
+      </marker>
+      <marker id="arr-security" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#B5552F" />
+      </marker>
+      <marker id="arr-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 8 5 L 0 9 z" fill="#B45309" />
+      </marker>
+    </defs>
+  `;
+
+  const nodePos = {};
+  TABLES.forEach((t) => {
+    const el = document.getElementById(`node-${t.id}`);
+    nodePos[t.id] = { x: t.x, y: t.y, w: el.offsetWidth, h: el.offsetHeight };
+  });
+
+  RELATIONS.forEach((rel, idx) => {
+    const a = nodePos[rel.from];
+    const b = nodePos[rel.to];
+    if (!a || !b) return;
+
+    const fromColEl = document.getElementById(`col-${rel.from}-${rel.fromCol}`);
+    const toColEl = document.getElementById(`col-${rel.to}-${rel.toCol}`);
+
+    const ay = a.y + (fromColEl ? fromColEl.offsetTop + fromColEl.offsetHeight / 2 : a.h / 2);
+    const by = b.y + (toColEl ? toColEl.offsetTop + toColEl.offsetHeight / 2 : b.h / 2);
+
+    let ax, bx;
+    if (a.x + a.w < b.x) {
+      ax = a.x + a.w;
+      bx = b.x;
+    } else if (b.x + b.w < a.x) {
+      ax = a.x;
+      bx = b.x + b.w;
+    } else {
+      ax = a.x + a.w;
+      bx = b.x + b.w;
+    }
+
+    const dx = Math.max(45, Math.abs(bx - ax) * 0.45);
+    const c1x = ax >= a.x + a.w ? ax + dx : ax - dx;
+    const c2x = bx <= b.x ? bx - dx : bx + dx;
+    const d = `M ${ax} ${ay} C ${c1x} ${ay}, ${c2x} ${by}, ${bx} ${by}`;
+
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "rel-group");
+    g.dataset.from = rel.from;
+    g.dataset.to = rel.to;
+    g.dataset.fromCol = rel.fromCol;
+    g.dataset.toCol = rel.toCol;
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", `rel-path ${rel.kind}`);
+    path.setAttribute("marker-end", `url(#arr-${rel.kind})`);
+
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2;
+    const labelW = rel.label.length * 5.8 + 14;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    rect.setAttribute("x", mx - labelW / 2);
+    rect.setAttribute("y", my - 9);
+    rect.setAttribute("width", labelW);
+    rect.setAttribute("height", 18);
+    rect.setAttribute("rx", 5);
+    rect.setAttribute("class", "rel-label-bg");
+
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    text.setAttribute("x", mx);
+    text.setAttribute("y", my + 3);
+    text.setAttribute("text-anchor", "middle");
+    text.setAttribute("class", "rel-label-text");
+    text.textContent = rel.label;
+
+    g.appendChild(path);
+    g.appendChild(rect);
+    g.appendChild(text);
+    svgLayer.appendChild(g);
+  });
+}
+
+function clearHighlights() {
+  document.querySelectorAll(".db-table").forEach((el) => {
+    el.classList.remove("highlighted", "dimmed", "focused");
+  });
+  document.querySelectorAll(".rel-group").forEach((g) => {
+    g.classList.remove("highlighted");
+    g.querySelector(".rel-path").classList.remove("highlighted", "dimmed");
+  });
+}
+
+function highlightEntity(tableId) {
+  const connected = new Set([tableId]);
+  document.querySelectorAll(".rel-group").forEach((g) => {
+    const isHit = g.dataset.from === tableId || g.dataset.to === tableId;
+    const p = g.querySelector(".rel-path");
+    if (isHit) {
+      connected.add(g.dataset.from);
+      connected.add(g.dataset.to);
+      g.classList.add("highlighted");
+      p.classList.add("highlighted");
+      p.classList.remove("dimmed");
+    } else {
+      g.classList.remove("highlighted");
+      p.classList.remove("highlighted");
+      p.classList.add("dimmed");
+    }
+  });
+
+  document.querySelectorAll(".db-table").forEach((el) => {
+    const id = el.id.replace("node-", "");
+    el.classList.toggle("highlighted", id === tableId);
+    el.classList.toggle("dimmed", !connected.has(id));
+  });
+
+  updateInspector(tableId);
+}
+
+function highlightColumn(tableId, col) {
+  const colEl = document.getElementById(`col-${tableId}-${col.name}`);
+  if (colEl) colEl.classList.add("col-highlighted");
+
+  const connected = new Set([tableId]);
+  document.querySelectorAll(".rel-group").forEach((g) => {
+    const matchFrom = g.dataset.from === tableId && g.dataset.fromCol === col.name;
+    const matchTo = g.dataset.to === tableId && g.dataset.toCol === col.name;
+    const p = g.querySelector(".rel-path");
+    if (matchFrom || matchTo) {
+      connected.add(g.dataset.from);
+      connected.add(g.dataset.to);
+      g.classList.add("highlighted");
+      p.classList.add("highlighted");
+      p.classList.remove("dimmed");
+      const targetColId = matchFrom ? `col-${g.dataset.to}-${g.dataset.toCol}` : `col-${g.dataset.from}-${g.dataset.fromCol}`;
+      document.getElementById(targetColId)?.classList.add("col-highlighted");
+    } else {
+      g.classList.remove("highlighted");
+      p.classList.remove("highlighted");
+      p.classList.add("dimmed");
+    }
+  });
+
+  document.querySelectorAll(".db-table").forEach((el) => {
+    const id = el.id.replace("node-", "");
+    el.classList.toggle("dimmed", !connected.has(id));
+  });
+}
+
+function updateInspector(tableId) {
+  const t = TABLES.find((x) => x.id === tableId);
+  if (!t) return;
+  document.getElementById("insp-badge").textContent = `${domainLabels[t.domain]} · ${t.schema}`;
+  document.getElementById("insp-title").textContent = `${t.schema}.${t.id}`;
+  document.getElementById("insp-desc").textContent = t.desc;
+
+  const rels = RELATIONS.filter((r) => r.from === t.id || r.to === t.id);
+  const relEl = document.getElementById("insp-relations");
+  if (rels.length === 0) {
+    relEl.innerHTML = `<span style="color:var(--muted)">Tabela de fato consolidada independente de FK direta.</span>`;
+    return;
+  }
+
+  relEl.innerHTML = rels
+    .map((r) => {
+      const other = r.from === t.id ? r.to : r.from;
+      const dir = r.from === t.id ? `→ ${r.to}.${r.toCol}` : `← ${r.from}.${r.fromCol}`;
+      return `
+        <div class="rel-chip" onclick="zoomToTable('${other}')">
+          <div>
+            <strong style="font-family:var(--font-mono)">${dir}</strong>
+            <div style="font-size:10.5px; color:var(--muted)">${r.label}</div>
+          </div>
+          <span style="font-family:var(--font-mono); color:var(--primary); font-weight:700">Zoom</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function zoomToTable(tableId) {
+  const t = TABLES.find((x) => x.id === tableId);
+  const el = document.getElementById(`node-${tableId}`);
+  if (!t || !el) return;
+
+  selectedTableId = tableId;
+  const wrapRect = stageWrap.getBoundingClientRect();
+  scale = 1.15;
+  panX = wrapRect.width / 2 - (t.x + el.offsetWidth / 2) * scale;
+  panY = wrapRect.height / 2 - (t.y + el.offsetHeight / 2) * scale;
+  applyTransform();
+  updateSelectionUI();
+  el.classList.add("focused");
+}
+
+function fitAll() {
+  const wrapRect = stageWrap.getBoundingClientRect();
+  const sx = (wrapRect.width - 40) / 2440;
+  const sy = (wrapRect.height - 40) / 1450;
+  scale = Math.max(0.32, Math.min(0.88, Math.min(sx, sy)));
+  panX = Math.max(12, (wrapRect.width - 2440 * scale) / 2);
+  panY = 14;
+  applyTransform();
+}
+
+function updateSelectionUI() {
+  document.querySelectorAll(".table-list-item").forEach((item) => {
+    item.classList.toggle("selected", item.dataset.id === selectedTableId);
+  });
+  if (selectedTableId) {
+    highlightEntity(selectedTableId);
+  } else {
+    clearHighlights();
+  }
+}
+
+function buildSidebarList() {
+  const q = document.getElementById("table-search").value.trim().toLowerCase();
+  tableListEl.innerHTML = "";
+  TABLES.filter((t) => {
+    if (currentFilter !== "all" && t.domain !== currentFilter) return false;
+    if (!q) return true;
+    return (
+      t.id.toLowerCase().includes(q) ||
+      t.title.toLowerCase().includes(q) ||
+      t.cols.some((c) => c.name.toLowerCase().includes(q))
+    );
+  }).forEach((t) => {
+    const item = document.createElement("div");
+    item.className = `table-list-item ${selectedTableId === t.id ? "selected" : ""}`;
+    item.dataset.id = t.id;
+    item.innerHTML = `
+      <div style="display:flex; align-items:center; min-width:0;">
+        <span class="domain-dot" style="background:${domainColors[t.domain]}"></span>
+        <span class="table-list-name">${t.id}</span>
+      </div>
+      <span style="font-family:var(--font-mono); font-size:10px; color:var(--muted)">${t.cols.length}c</span>
+    `;
+    item.addEventListener("click", () => zoomToTable(t.id));
+    tableListEl.appendChild(item);
+  });
+}
+
+// Mouse wheel zoom & drag pan
+stageWrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const rect = stageWrap.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const delta = e.deltaY < 0 ? 1.1 : 0.9;
+  const nextScale = Math.min(2.2, Math.max(0.3, scale * delta));
+  panX = mx - (mx - panX) * (nextScale / scale);
+  panY = my - (my - panY) * (nextScale / scale);
+  scale = nextScale;
+  applyTransform();
+}, { passive: false });
+
+let isPanning = false;
+let startX = 0, startY = 0;
+stageWrap.addEventListener("mousedown", (e) => {
+  if (e.target.closest(".db-table") || e.target.closest(".canvas-controls") || e.target.closest(".legend-overlay")) return;
+  isPanning = true;
+  startX = e.clientX - panX;
+  startY = e.clientY - panY;
+  stageWrap.classList.add("panning");
+});
+window.addEventListener("mousemove", (e) => {
+  if (!isPanning) return;
+  panX = e.clientX - startX;
+  panY = e.clientY - startY;
+  applyTransform();
+});
+window.addEventListener("mouseup", () => {
+  isPanning = false;
+  stageWrap.classList.remove("panning");
+});
+
+document.getElementById("btn-zoom-in").onclick = () => {
+  scale = Math.min(2.2, scale * 1.15);
+  applyTransform();
+};
+document.getElementById("btn-zoom-out").onclick = () => {
+  scale = Math.max(0.3, scale * 0.85);
+  applyTransform();
+};
+document.getElementById("btn-fit").onclick = fitAll;
+document.getElementById("btn-reset-focus").onclick = () => {
+  selectedTableId = null;
+  updateSelectionUI();
+  fitAll();
+};
+
+document.getElementById("table-search").addEventListener("input", buildSidebarList);
+document.querySelectorAll(".filter-chip").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".filter-chip").forEach((c) => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentFilter = chip.dataset.domain;
+    buildSidebarList();
+  });
+});
+
+// ================= TAB SWITCHING =================
+document.querySelectorAll(".nav-tab").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".nav-tab").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
+    if (btn.dataset.tab === "er") {
+      setTimeout(() => { drawRelations(); }, 30);
+    }
+  });
+});
+
+// ================= PAINEL 3: HIERARQUIA RH SIMULADA =================
+const ROLES_DATA = [
+  {
+    id: "chefe",
+    level: "Nivel 100 · owner",
+    title: "Chefe de RH",
+    sub: "Proprietario Titular do Evento",
+    desc: "Controle integral criado automaticamente pela trigger trg_ensure_event_owner_member. Unico capaz de excluir o evento ou transferir titularidade.",
+    rows: [
+      { mod: "event (Dados do Evento)", tbl: "public.events", ok: ["view", "create", "edit", "delete_event", "transfer_ownership"], blocked: "Nenhum bloqueio" },
+      { mod: "guests (Convidados & RSVP)", tbl: "public.guests", ok: ["view", "create", "edit", "delete", "approve", "export"], blocked: "Nenhum bloqueio" },
+      { mod: "requests (Solicitacoes)", tbl: "guests + guest_companions", ok: ["view", "approve", "delete"], blocked: "Nenhum bloqueio" },
+      { mod: "financial (Orcamento & Contratos)", tbl: "public.items + mv_event_costs", ok: ["view", "create", "edit", "delete", "export"], blocked: "Nenhum bloqueio" },
+      { mod: "team (Equipe & Permissoes)", tbl: "event_members + event_audit_logs", ok: ["view", "create", "edit", "delete", "manage_permissions", "transfer_ownership"], blocked: "Nenhum bloqueio" }
+    ]
+  },
+  {
+    id: "coordenador",
+    level: "Nivel 80 · admin",
+    title: "Coordenador de RH",
+    sub: "Administrador Operacional",
+    desc: "Convidado pelo Chefe de RH. Opera convidados, orcamento e gerencia Auxiliares abaixo dele, mas nao apaga o evento nem rebaixa o Chefe de RH.",
+    rows: [
+      { mod: "event (Dados do Evento)", tbl: "public.events", ok: ["view", "edit"], blocked: "delete_event · transfer_ownership" },
+      { mod: "guests (Convidados & RSVP)", tbl: "public.guests", ok: ["view", "create", "edit", "delete", "approve", "export"], blocked: "Nenhum" },
+      { mod: "requests (Solicitacoes)", tbl: "guests + guest_companions", ok: ["view", "approve", "delete"], blocked: "Nenhum" },
+      { mod: "financial (Orcamento & Contratos)", tbl: "public.items", ok: ["view", "create", "edit", "delete", "export"], blocked: "Nenhum" },
+      { mod: "team (Equipe & Permissoes)", tbl: "event_members", ok: ["view", "create (<=50)", "edit (<=50)", "delete (<=50)"], blocked: "Alterar owner · Auto-elevacao" }
+    ]
+  },
+  {
+    id: "aux_rsvp",
+    level: "Nivel 50 · collaborator (guests_rsvp)",
+    title: "Auxiliar de RH (Recepcao)",
+    sub: "Colaborador · Foco Convidados",
+    desc: "Escopo restrito a lista de presenca e moderacao de acompanhantes. Nao visualiza valores financeiros, contratos ou notas fiscais.",
+    rows: [
+      { mod: "event (Dados do Evento)", tbl: "public.events", ok: ["view"], blocked: "edit · delete_event" },
+      { mod: "guests (Convidados & RSVP)", tbl: "public.guests", ok: ["view", "create", "edit", "delete", "approve", "export"], blocked: "Nenhum" },
+      { mod: "requests (Solicitacoes)", tbl: "guests + guest_companions", ok: ["view", "approve", "delete"], blocked: "Nenhum" },
+      { mod: "financial (Orcamento & Contratos)", tbl: "public.items", ok: [], blocked: "Acesso 100% bloqueado (HTTP 403 + Audit Log)" },
+      { mod: "team (Equipe & Permissoes)", tbl: "event_members", ok: ["view"], blocked: "Convidar, editar ou revogar membros" }
+    ]
+  },
+  {
+    id: "aux_fin",
+    level: "Nivel 50 · collaborator (financial)",
+    title: "Auxiliar de RH (Financeiro)",
+    sub: "Colaborador · Foco Fornecedores",
+    desc: "Lanca itens, notas fiscais e exporta relatorios financeiros, mas e impedido de aprovar solicitacoes de entrada ou alterar permissoes.",
+    rows: [
+      { mod: "event (Dados do Evento)", tbl: "public.events", ok: ["view"], blocked: "edit · delete_event" },
+      { mod: "guests (Convidados & RSVP)", tbl: "public.guests", ok: ["view"], blocked: "create · edit · delete · approve" },
+      { mod: "requests (Solicitacoes)", tbl: "guests + guest_companions", ok: [], blocked: "Aprovar/Recusar link publico (HTTP 403)" },
+      { mod: "financial (Orcamento & Contratos)", tbl: "public.items", ok: ["view", "create", "edit", "delete", "export"], blocked: "Nenhum" },
+      { mod: "team (Equipe & Permissoes)", tbl: "event_members", ok: ["view"], blocked: "manage_permissions" }
+    ]
+  },
+  {
+    id: "viewer",
+    level: "Nivel 20 · viewer / external_host (10)",
+    title: "Auditor / Diretoria",
+    sub: "Somente Leitura / Link Externo",
+    desc: "Acompanha numeros consolidados, taxa de confirmacao e restricoes alimentares do buffet. Qualquer tentativa de escrita e descartada por sanitizePermissionsForRole().",
+    rows: [
+      { mod: "event / analytics / guests", tbl: "events + mv_rsvp_stats", ok: ["view (Somente Leitura)"], blocked: "Qualquer criacao, edicao ou exclusao" },
+      { mod: "requests / team", tbl: "event_members", ok: ["view (interno)"], blocked: "Aprovar acompanhantes ou alterar equipe" }
+    ]
+  }
+];
+
+function renderRbacSimulator(activeId = "chefe") {
+  const selector = document.getElementById("role-selector");
+  const role = ROLES_DATA.find((r) => r.id === activeId) || ROLES_DATA[0];
+
+  selector.innerHTML = ROLES_DATA.map((r) => `
+    <button class="role-btn ${r.id === role.id ? "active" : ""}" onclick="renderRbacSimulator('${r.id}')">
+      <span class="role-level">${r.level}</span>
+      <span class="role-title">${r.title}</span>
+      <span class="role-sub">${r.sub}</span>
+    </button>
+  `).join("");
+
+  document.getElementById("selected-role-title").textContent = `${role.title} (${role.sub})`;
+  document.getElementById("selected-role-desc").textContent = role.desc;
+  document.getElementById("selected-role-badge").textContent = role.level;
+
+  document.getElementById("rbac-matrix-body").innerHTML = role.rows.map((row) => `
+    <tr>
+      <td><strong>${row.mod}</strong></td>
+      <td><code>${row.tbl}</code></td>
+      <td>${row.ok.length ? row.ok.map((a) => `<span class="perm-ok">${a}</span>`).join("") : `<span class="perm-no">Nenhuma acao liberada</span>`}</td>
+      <td>${row.blocked === "Nenhum" || row.blocked === "Nenhum bloqueio" ? `<span style="color:var(--primary); font-weight:600">${row.blocked}</span>` : `<span class="perm-no">${row.blocked}</span>`}</td>
+    </tr>
+  `).join("");
+}
+
+window.zoomToTable = zoomToTable;
+window.renderRbacSimulator = renderRbacSimulator;
+
+// Boot
+buildNodes();
+buildSidebarList();
+renderRbacSimulator("chefe");
+setTimeout(() => {
+  drawRelations();
+  fitAll();
+}, 40);
+window.addEventListener("resize", () => {
+  drawRelations();
+});
+</script>
+</body>
+</html>
