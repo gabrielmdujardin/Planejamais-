@@ -195,10 +195,13 @@ pílula. Inputs `16px`.
 
 ## Do's and Don'ts
 
-- **Do** usar números grandes em Geist Mono para métricas do evento.
-- **Do** usar serifada itálica para palavras emocionais nos títulos.
-- **Do** manter um único destaque lima por tela.
-- **Don't** usar bordas cinza genéricas de 1px nem `shadow-md`.
-- **Don't** usar transições `linear`/`ease-in-out` ou mudanças de estado instantâneas.
-- **Don't** usar grids simétricos de 3 colunas estilo Bootstrap.
-- **Don't** animar `width`/`height`/`top`/`left` — apenas `transform` e `opacity`.
+- **Do** usar números em `Geist Mono` ou `tabular-nums` (`.num`) para todas as métricas financeiras, contadores de presença, taxas (%) e colunas numéricas.
+- **Do** usar serifada itálica (`Instrument Serif`) nas páginas institucionais (`/`, `/login`, `/register`) e manter `Geist` (`font-semibold`) compacto e objetivo nos títulos de páginas operacionais (`/dashboard`, `/event/[id]`, `/contacts`, `/calendar`).
+- **Do** manter um único destaque lima (`#C8F169`) por tela sobre fundos escuros (`--espresso`) e usar o verde floresta (`--primary` `#0F5C46`) como cor de ação principal em todo o produto.
+- **Do** substituir grades repetitivas de cards com caixas de ícones por faixas executivas unificadas (`divide-x border-border`) e listas descritivas (`<dl>`).
+- **Do** aplicar transições operacionais rápidas (`--duration-fast: 150ms`, `--duration-normal: 200ms`) para interações frequentes (abas, tabelas, filtros) e respeitar `@media (prefers-reduced-motion: reduce)`.
+- **Don't** aninhar cards dentro de cards (`.rounded-xl.border` dentro de `.rounded-xl.border`).
+- **Don't** usar classes hardcoded de cores desconectadas do tema (`bg-emerald-600`, `bg-indigo-500`, `bg-rose-500`, `bg-slate-100`).
+- **Don't** usar emojis literais em tabelas ou rótulos operacionais.
+- **Don't** usar slogans genéricos de IA (*"Organize seus eventos com facilidade"*) nem deixar rótulos em português sem acentuação.
+- **Don't** animar `width`/`height`/`top`/`left` — apenas `transform`, `opacity` e cores semânticas.

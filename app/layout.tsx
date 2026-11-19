@@ -18,8 +18,9 @@ const instrument = Instrument_Serif({
 })
 
 export const metadata: Metadata = {
-  title: "Planeja+ | Organize seus eventos com facilidade",
-  description: "Plataforma para organização de eventos colaborativos, festas, casamentos e viagens.",
+  title: "Planeja+ | Gestão de Eventos, Convidados, Orçamento e RSVP",
+  description:
+    "Plataforma de gestão de eventos corporativos, casamentos e celebrações: lista de presença, RSVP por link seguro, aprovação de acompanhantes, controle financeiro e relatórios executivos.",
 }
 
 export const viewport: Viewport = {

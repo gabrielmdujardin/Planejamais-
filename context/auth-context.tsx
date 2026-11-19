@@ -56,6 +56,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const loadSession = async () => {
       try {
+        const storedRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null
+        const storedUser = storedRaw ? JSON.parse(storedRaw) : null
+
+        if (storedUser?.id === "demo") {
+          setUser(storedUser)
+          setIsLoading(false)
+          return
+        }
+
         const {
           data: { user: authUser },
         } = await authClient.auth.getUser()
@@ -68,8 +77,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return
         }
 
-        const storedUser = localStorage.getItem("user")
-        setUser(storedUser ? JSON.parse(storedUser) : null)
+        setUser(storedUser)
       } catch {
         const storedUser = localStorage.getItem("user")
         setUser(storedUser ? JSON.parse(storedUser) : null)
@@ -84,7 +92,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = authClient.auth.onAuthStateChange((_event: string, session: { user: any } | null) => {
       const authUser = session?.user
-      setUser(authUser ? toUser(authUser) : null)
+      if (authUser) {
+        setUser(toUser(authUser))
+      } else {
+        const storedRaw = typeof window !== "undefined" ? localStorage.getItem("user") : null
+        const storedUser = storedRaw ? JSON.parse(storedRaw) : null
+        if (storedUser?.id === "demo") {
+          setUser(storedUser)
+        } else {
+          setUser(null)
+        }
+      }
       setIsLoading(false)
     })
 

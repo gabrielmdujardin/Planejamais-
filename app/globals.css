@@ -35,6 +35,10 @@
     --ink-soft: 34 8% 27%;
 
     --ease-fluid: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+    --duration-instant: 100ms;
+    --duration-fast: 150ms;
+    --duration-normal: 200ms;
     --shadow-soft: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 24px 48px -28px rgba(28, 26, 23, 0.18);
   }
 
@@ -92,10 +96,12 @@
   }
   html {
     -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
   }
   body {
     @apply bg-background text-foreground antialiased font-sans;
     text-rendering: optimizeLegibility;
+    overflow-x: hidden;
   }
   ::selection {
     background: hsl(var(--lime));
@@ -150,7 +156,25 @@
 
   .num {
     @apply font-mono;
+    font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  .page-eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-primary;
+  }
+
+  .page-title {
+    @apply text-2xl sm:text-[1.75rem] font-semibold tracking-[-0.02em] text-foreground leading-tight;
+  }
+
+  .section-title {
+    @apply text-base sm:text-[1.0625rem] font-semibold tracking-[-0.015em] text-foreground;
   }
 
   .hairline {

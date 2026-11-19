@@ -40,16 +40,16 @@ export function EmptyState({
       className={cn(emptyStateVariants({ size, variant, className }))}
       {...props}
     >
-      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 mb-4 shadow-sm">
-        <Icon className="h-6 w-6" aria-hidden="true" />
+      <div className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-primary mb-3.5 ring-1 ring-border/70">
+        <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
 
-      <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">
+      <h3 className="text-[15px] font-semibold text-foreground tracking-tight mb-1">
         {title}
       </h3>
 
       {description && (
-        <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm mb-6 leading-relaxed">
+        <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mb-5 leading-relaxed">
           {description}
         </p>
       )}

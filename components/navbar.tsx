@@ -89,7 +89,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-1">
-            <div className="hidden items-center gap-1.5 sm:flex">
+            <div className="hidden items-center gap-1.5 lg:flex">
               <Link
                 href="/simulator"
                 title="Simulador de Jornada do Usuário (Live E2E Demo)"
@@ -97,7 +97,7 @@ export default function Navbar() {
                   "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold border transition-all",
                   pathname === "/simulator"
                     ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/80 text-foreground border-border hover:bg-muted"
+                    : "bg-secondary/80 text-foreground border-border hover:bg-secondary"
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-primary" />
@@ -113,9 +113,11 @@ export default function Navbar() {
                     : "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
                 )}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-primary" />
                 Validação TCC
               </Link>
+            </div>
+            <div className="hidden items-center gap-1 sm:flex">
               <ThemeToggle />
               <AccessibilityMenu />
             </div>

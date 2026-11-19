@@ -41,12 +41,10 @@ export default function EventCard({ event }: EventCardProps) {
       className="group flex flex-col justify-between overflow-hidden border-border/80 hover:border-primary/40 transition-all duration-200"
     >
       <div>
-        {/* Faixa decorativa sutil no topo */}
+        {/* Faixa sutil de identidade cromática no topo */}
         <div
-          className={`h-1.5 w-full ${
-            isCollaborative
-              ? "bg-gradient-to-r from-emerald-500 to-teal-400"
-              : "bg-gradient-to-r from-slate-700 to-slate-900 dark:from-slate-600 dark:to-slate-800"
+          className={`h-1 w-full ${
+            isCollaborative ? "bg-primary/70" : "bg-primary"
           }`}
         />
 
@@ -55,58 +53,57 @@ export default function EventCard({ event }: EventCardProps) {
           <div>
             <div className="flex items-center justify-between gap-2 mb-2">
               <Badge
-                variant={isCollaborative ? "success" : "secondary"}
+                variant={isCollaborative ? "secondary" : "outline"}
                 size="sm"
                 className="gap-1 font-medium"
               >
-                {isCollaborative && <Sparkles className="h-3 w-3" />}
                 {event.type}
               </Badge>
 
               {event.totalGuests > 0 && (
-                <span className="text-xs font-medium text-muted-foreground">
+                <span className="num text-xs font-medium text-muted-foreground">
                   {confirmationRate}% conf.
                 </span>
               )}
             </div>
 
-            <h3 className="font-semibold text-lg text-foreground tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
+            <h3 className="font-semibold text-base text-foreground tracking-tight line-clamp-1 group-hover:text-primary transition-colors">
               {event.title}
             </h3>
           </div>
 
           {/* Indicadores Principais: Data e Convidados */}
-          <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-muted/40 text-xs">
+          <div className="grid grid-cols-2 gap-2 py-2 border-y border-border/60 text-xs">
             <div className="flex items-center gap-1.5 text-muted-foreground">
-              <CalendarDays className="h-4 w-4 shrink-0 text-primary" />
+              <CalendarDays className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span className="font-medium text-foreground truncate">{event.date}</span>
             </div>
             <div className="flex items-center gap-1.5 text-muted-foreground">
-              <Users className="h-4 w-4 shrink-0 text-primary" />
-              <span className="font-medium text-foreground truncate">
-                {event.confirmedGuests}/{event.totalGuests} convidados
+              <Users className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span className="num font-medium text-foreground truncate">
+                {event.confirmedGuests}/{event.totalGuests}
               </span>
             </div>
           </div>
 
           {/* Seção Financeira: Modo Colaborativo (Rateio) */}
           {isCollaborative && event.items && event.items.length > 0 && (
-            <div className="pt-2 border-t border-border/60 space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <DollarSign className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <DollarSign className="h-3.5 w-3.5 text-primary" />
                   {event.items.length} {event.items.length === 1 ? "item listado" : "itens listados"}
                 </span>
-                <span className="font-semibold text-foreground">
-                  R$ {totalCost.toFixed(2)}
+                <span className="num font-semibold text-foreground">
+                  R$ {totalCost.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
               {event.confirmedGuests > 0 && (
-                <div className="flex items-center justify-between text-xs bg-emerald-50/70 dark:bg-emerald-950/30 px-2.5 py-1.5 rounded-md border border-emerald-100 dark:border-emerald-900/40">
-                  <span className="text-emerald-800 dark:text-emerald-300 font-medium">Por pessoa:</span>
-                  <span className="font-bold text-emerald-700 dark:text-emerald-400">
-                    R$ {costPerPerson}
+                <div className="flex items-center justify-between text-xs bg-secondary/70 px-2.5 py-1.5 rounded-md">
+                  <span className="text-muted-foreground font-medium">Rateio por pessoa:</span>
+                  <span className="num font-semibold text-primary">
+                    R$ {Number(costPerPerson).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               )}
@@ -115,22 +112,22 @@ export default function EventCard({ event }: EventCardProps) {
 
           {/* Seção Financeira: Modo Corporativo / Orçamento (Sem Rateio) */}
           {!isCollaborative && (totalCost > 0 || (event.budgetEstimated && event.budgetEstimated > 0)) && (
-            <div className="pt-2 border-t border-border/60 space-y-2">
+            <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <DollarSign className="h-3.5 w-3.5 text-primary" />
-                  {event.budgetEstimated ? "Verba alocada" : "Gastos comprometidos"}
+                  {event.budgetEstimated ? "Verba alocada" : "Comprometido"}
                 </span>
-                <span className="font-semibold text-foreground">
-                  R$ {(event.budgetEstimated || totalCost).toFixed(2)}
+                <span className="num font-semibold text-foreground">
+                  R$ {Number(event.budgetEstimated || totalCost).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
               </div>
 
               {totalCost > 0 && event.budgetEstimated && (
-                <div className="flex items-center justify-between text-xs bg-muted/60 px-2.5 py-1.5 rounded-md border border-border/50">
+                <div className="flex items-center justify-between text-xs bg-secondary/70 px-2.5 py-1.5 rounded-md">
                   <span className="text-muted-foreground font-medium">Executado:</span>
-                  <span className="font-semibold text-foreground">
-                    R$ {totalCost.toFixed(2)}
+                  <span className="num font-semibold text-foreground">
+                    R$ {totalCost.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>
               )}
