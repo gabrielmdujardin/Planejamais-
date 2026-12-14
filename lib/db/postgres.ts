@@ -25,11 +25,27 @@ export interface PostgresDriverInfo {
   migrationsApplied: boolean
 }
 
-let tcpPool: pg.Pool | null = null
-let pgliteInstance: PGlite | null = null
-let activeMode: "tcp-postgres" | "embedded-postgres16" | null = null
-let initPromise: Promise<void> | null = null
-let migrationsApplied = false
+interface GlobalPgState {
+  tcpPool: pg.Pool | null
+  pgliteInstance: PGlite | null
+  activeMode: "tcp-postgres" | "embedded-postgres16" | null
+  initPromise: Promise<void> | null
+  migrationsApplied: boolean
+}
+
+const globalForPg = globalThis as typeof globalThis & {
+  __planejaPgState?: GlobalPgState
+}
+
+const pgState: GlobalPgState =
+  globalForPg.__planejaPgState ??
+  (globalForPg.__planejaPgState = {
+    tcpPool: null,
+    pgliteInstance: null,
+    activeMode: null,
+    initPromise: null,
+    migrationsApplied: false,
+  })
 
 function parseHostPortFromUrl(urlStr: string): { host: string; port: number } {
   try {
@@ -62,7 +78,7 @@ function checkTcpPortReachable(host: string, port: number, timeoutMs = 600): Pro
 }
 
 async function applySqlMigrations(execSql: (sql: string) => Promise<void>, queryFn: (sql: string, params?: any[]) => Promise<QueryResult>) {
-  if (migrationsApplied) return
+  if (pgState.migrationsApplied) return
 
   const migrationsDir = path.resolve(/*turbopackIgnore: true*/ process.cwd(), "database", "migrations")
   const seedsDir = path.resolve(/*turbopackIgnore: true*/ process.cwd(), "database", "seeds")
@@ -98,15 +114,15 @@ async function applySqlMigrations(execSql: (sql: string) => Promise<void>, query
     )
   }
 
-  migrationsApplied = true
+  pgState.migrationsApplied = true
 }
 
 export async function ensurePostgresInitialized(): Promise<void> {
-  if (initPromise) {
-    return initPromise
+  if (pgState.initPromise) {
+    return pgState.initPromise
   }
 
-  initPromise = (async () => {
+  pgState.initPromise = (async () => {
     const dbUrl =
       process.env.DATABASE_URL ||
       "postgresql://planeja:planeja_local_2026@127.0.0.1:5432/planeja_plus"
@@ -124,8 +140,8 @@ export async function ensurePostgresInitialized(): Promise<void> {
           connectionTimeoutMillis: 3_000,
         })
         await pool.query("SELECT 1")
-        tcpPool = pool
-        activeMode = "tcp-postgres"
+        pgState.tcpPool = pool
+        pgState.activeMode = "tcp-postgres"
 
         await applySqlMigrations(
           async (sql) => {
@@ -138,7 +154,7 @@ export async function ensurePostgresInitialized(): Promise<void> {
         )
         return
       } catch {
-        tcpPool = null
+        pgState.tcpPool = null
       }
     }
 
@@ -161,7 +177,7 @@ export async function ensurePostgresInitialized(): Promise<void> {
     }
 
     try {
-      pgliteInstance = await PGlite.create({
+      pgState.pgliteInstance = await PGlite.create({
         dataDir,
         extensions: {
           pgcrypto,
@@ -169,37 +185,37 @@ export async function ensurePostgresInitialized(): Promise<void> {
         },
       })
     } catch {
-      pgliteInstance = await PGlite.create({
+      pgState.pgliteInstance = await PGlite.create({
         extensions: {
           pgcrypto,
           uuid_ossp,
         },
       })
     }
-    activeMode = "embedded-postgres16"
+    pgState.activeMode = "embedded-postgres16"
 
     await applySqlMigrations(
       async (sql) => {
-        await pgliteInstance!.exec(sql)
+        await pgState.pgliteInstance!.exec(sql)
       },
       async (sql, params = []) => {
-        const res = await pgliteInstance!.query(sql, params)
+        const res = await pgState.pgliteInstance!.query(sql, params)
         return { rows: res.rows as any[], rowCount: res.affectedRows ?? res.rows.length }
       }
     )
   })().catch((err) => {
-    initPromise = null
-    migrationsApplied = false
+    pgState.initPromise = null
+    pgState.migrationsApplied = false
     throw err
   })
 
-  return initPromise
+  return pgState.initPromise
 }
 
 async function resetAndReinitPostgres(): Promise<void> {
-  initPromise = null
-  migrationsApplied = false
-  pgliteInstance = null
+  pgState.initPromise = null
+  pgState.migrationsApplied = false
+  pgState.pgliteInstance = null
   process.env.PGLITE_MEMORY = "true"
   await ensurePostgresInitialized()
 }
@@ -214,9 +230,9 @@ export async function pgQuery<T = any>(
 ): Promise<QueryResult<T>> {
   await ensurePostgresInitialized()
 
-  if (activeMode === "tcp-postgres" && tcpPool) {
+  if (pgState.activeMode === "tcp-postgres" && pgState.tcpPool) {
     if (sessionContext?.userId) {
-      const client = await tcpPool.connect()
+      const client = await pgState.tcpPool.connect()
       try {
         await client.query("BEGIN")
         await client.query("SELECT set_config('app.current_user_id', $1, true)", [sessionContext.userId])
@@ -233,21 +249,21 @@ export async function pgQuery<T = any>(
         client.release()
       }
     }
-    const res = await tcpPool.query(sql, params)
+    const res = await pgState.tcpPool.query(sql, params)
     return { rows: res.rows as T[], rowCount: res.rowCount ?? res.rows.length }
   }
 
-  if (pgliteInstance) {
+  if (pgState.pgliteInstance) {
     try {
       if (sessionContext?.userId !== undefined) {
-        await pgliteInstance.query("SELECT set_config('app.current_user_id', $1, false)", [
+        await pgState.pgliteInstance.query("SELECT set_config('app.current_user_id', $1, false)", [
           sessionContext.userId || "",
         ])
-        await pgliteInstance.query("SELECT set_config('app.current_role', $1, false)", [
+        await pgState.pgliteInstance.query("SELECT set_config('app.current_role', $1, false)", [
           sessionContext.role || "authenticated",
         ])
       }
-      const res = await pgliteInstance.query<T>(sql, params)
+      const res = await pgState.pgliteInstance.query<T>(sql, params)
       return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length }
     } catch (err: any) {
       if (String(err?.message || "").includes("Aborted")) {
@@ -269,8 +285,8 @@ export async function withPgTransaction<T>(
 ): Promise<T> {
   await ensurePostgresInitialized()
 
-  if (activeMode === "tcp-postgres" && tcpPool) {
-    const client = await tcpPool.connect()
+  if (pgState.activeMode === "tcp-postgres" && pgState.tcpPool) {
+    const client = await pgState.tcpPool.connect()
     try {
       await client.query("BEGIN")
       const result = await callback(async <R = any>(sql: string, params: any[] = []) => {
@@ -287,8 +303,8 @@ export async function withPgTransaction<T>(
     }
   }
 
-  if (pgliteInstance) {
-    return pgliteInstance.transaction(async (tx) => {
+  if (pgState.pgliteInstance) {
+    return pgState.pgliteInstance.transaction(async (tx) => {
       return callback(async <R = any>(sql: string, params: any[] = []) => {
         const res = await tx.query<R>(sql, params)
         return { rows: res.rows, rowCount: res.affectedRows ?? res.rows.length }
@@ -303,10 +319,10 @@ export async function getPostgresHealth(): Promise<PostgresDriverInfo> {
   await ensurePostgresInitialized()
   const ver = await pgQuery<{ version: string }>("SELECT version() AS version")
   return {
-    mode: activeMode || "embedded-postgres16",
+    mode: pgState.activeMode || "embedded-postgres16",
     database: process.env.POSTGRES_DB || "planeja_plus",
     connected: true,
     version: ver.rows[0]?.version || "PostgreSQL 16",
-    migrationsApplied,
+    migrationsApplied: pgState.migrationsApplied,
   }
 }

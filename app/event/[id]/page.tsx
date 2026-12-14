@@ -625,12 +625,7 @@ export default function EventPage() {
           <TabsContent value="guests">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-4">
-                <div>
-                  <CardTitle className="section-title">{terminology.attendeeLabel}</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Gerencie confirmações, restrições alimentares, links nominais e importação por planilha.
-                  </p>
-                </div>
+                <CardTitle className="section-title">{terminology.attendeeLabel}</CardTitle>
                 <Button size="sm" onClick={() => setIsAddGuestOpen(true)}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" /> {terminology.addAttendee}
                 </Button>
@@ -645,9 +640,6 @@ export default function EventPage() {
             <Card>
               <CardHeader className="pb-4">
                 <CardTitle className="section-title">Solicitações e link público</CardTitle>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  Compartilhe o link de inscrição e aprove individualmente novos participantes e acompanhantes.
-                </p>
               </CardHeader>
               <CardContent className="space-y-6">
                 <PublicInviteShare
@@ -671,12 +663,7 @@ export default function EventPage() {
           <TabsContent value="expenses">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-4">
-                <div>
-                  <CardTitle className="section-title">{terminology.budgetTitle}</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Controle contratos, notas fiscais, status de pagamento e rateio ou saldo de verba.
-                  </p>
-                </div>
+                <CardTitle className="section-title">{terminology.budgetTitle}</CardTitle>
                 <Button size="sm" onClick={() => setIsAddItemOpen(true)}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" /> {terminology.addItem}
                 </Button>
@@ -730,12 +717,7 @@ export default function EventPage() {
           <TabsContent value="analytics">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-4">
-                <div>
-                  <CardTitle className="section-title">Indicadores analíticos do evento</CardTitle>
-                  <p className="text-xs text-muted-foreground mt-0.5">
-                    Síntese quantitativa para prestação de contas e acompanhamento de risco.
-                  </p>
-                </div>
+                <CardTitle className="section-title">Indicadores analíticos do evento</CardTitle>
                 <Link href="/dashboard/analytics">
                   <Button variant="outline" size="sm" className="h-8 text-xs">
                     <BarChart3 className="mr-1.5 h-3.5 w-3.5" />

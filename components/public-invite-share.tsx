@@ -144,15 +144,10 @@ export default function PublicInviteShare({
 
   return (
     <div className="rounded-md border bg-background p-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <div className="flex items-center gap-2 font-medium">
-            <MessageSquare className="h-4 w-4 text-primary" />
-            Convite avulso
-          </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Para pessoas que não estão salvas como contato: copie o texto e envie por WhatsApp, SMS ou e-mail.
-          </p>
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-2 font-medium">
+          <MessageSquare className="h-4 w-4 text-primary" />
+          Convite avulso
         </div>
         <Button type="button" variant="outline" size="sm" onClick={generateLink} disabled={loading}>
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}

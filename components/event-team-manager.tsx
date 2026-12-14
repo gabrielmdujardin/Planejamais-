@@ -389,18 +389,11 @@ export default function EventTeamManager({ event }: EventTeamManagerProps) {
       <Card className="border-border bg-card">
         <CardContent className="p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-primary" />
-                <h2 className="section-title">
-                  Equipe e Permissões do Evento (RBAC — RN-002)
-                </h2>
-              </div>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-3xl leading-relaxed">
-                Gerencie os profissionais envolvidos na organização deste evento, atribua papéis
-                (Proprietário, Administrador, Colaborador, Visualizador), configure permissões granulares por módulo
-                e acompanhe o histórico de auditoria.
-              </p>
+            <div className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-primary" />
+              <h2 className="section-title">
+                Equipe e Permissões do Evento (RBAC — RN-002)
+              </h2>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 bg-secondary/70 p-3 rounded-xl">
