@@ -8,7 +8,6 @@ import { RequirementCard } from "@/components/validation/requirement-card"
 import { PresentationMode } from "@/components/validation/presentation-mode"
 import { EvidenceModal } from "@/components/validation/evidence-modal"
 import { PrintableReport } from "@/components/validation/printable-report"
-import Navbar from "@/components/navbar"
 import {
   Search,
   Play,
@@ -26,6 +25,9 @@ import {
   Download,
   History,
   ShieldCheck,
+  Mail,
+  Send,
+  ExternalLink,
 } from "lucide-react"
 
 function getRequirementModule(id: string): string {
@@ -163,6 +165,71 @@ export default function ValidationCenterPage() {
   const [evidenceItem, setEvidenceItem] = useState<RequirementItem | null>(null)
   const [reportOpen, setReportOpen] = useState(false)
   const [isHeaded, setIsHeaded] = useState(false)
+
+  // Execução de Jobs em 1 clique pela UI (RF-030 a RF-032 / Mailpit)
+  const [jobsPanelOpen, setJobsPanelOpen] = useState(false)
+  const [runningJobName, setRunningJobName] = useState<string | null>(null)
+  const [jobTriggerError, setJobTriggerError] = useState<string | null>(null)
+  const [lastJobResult, setLastJobResult] = useState<{
+    jobName: string
+    jobRunId: string
+    logs: any[]
+    runs: any[]
+    outbox: any[]
+  } | null>(null)
+
+  const handleLoadJobsObservability = useCallback(async () => {
+    setJobTriggerError(null)
+    try {
+      const res = await fetch("/api/jobs/trigger")
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setJobTriggerError(data?.error || "Faça login para consultar o histórico de Jobs.")
+        return
+      }
+      setLastJobResult((prev) => ({
+        jobName: prev?.jobName || "consulta",
+        jobRunId: prev?.jobRunId || "",
+        logs: prev?.logs || [],
+        runs: data.runs || [],
+        outbox: data.outbox || [],
+      }))
+    } catch {
+      setJobTriggerError("Não foi possível consultar o histórico de Jobs.")
+    }
+  }, [])
+
+  const handleTriggerJob = async (
+    jobName: "pending-invites" | "daily-aggregate" | "calendar-sync" | "cleanup"
+  ) => {
+    setRunningJobName(jobName)
+    setJobTriggerError(null)
+    setJobsPanelOpen(true)
+    try {
+      const res = await fetch("/api/jobs/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobName }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setJobTriggerError(data?.error || "Erro ao executar o job.")
+        return
+      }
+      setLastJobResult({
+        jobName: data.jobName,
+        jobRunId: data.jobRunId,
+        logs: data.logs || [],
+        runs: data.runs || [],
+        outbox: data.outbox || [],
+      })
+      recordHistory(`Job ${jobName}`, `Run ${String(data.jobRunId).slice(0, 8)} concluído`)
+    } catch {
+      setJobTriggerError("Erro de conexão ao disparar o job.")
+    } finally {
+      setRunningJobName(null)
+    }
+  }
 
   // Estado de execução em lote
   const [isBatchRunning, setIsBatchRunning] = useState(false)
@@ -713,6 +780,22 @@ export default function ValidationCenterPage() {
               <Printer className="w-3.5 h-3.5 text-muted-foreground" />
               <span>PDF A4</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                const next = !jobsPanelOpen
+                setJobsPanelOpen(next)
+                if (next && !lastJobResult) {
+                  void handleLoadJobsObservability()
+                }
+              }}
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/10 hover:bg-primary/15 text-primary font-semibold text-xs sm:text-sm transition-colors"
+              title="Executar rotinas agendadas e acompanhar fila de e-mails"
+            >
+              <Mail className="w-3.5 h-3.5" />
+              <span>Jobs & E-mails</span>
+            </button>
           </div>
 
           {/* Barra de Ações Secundárias: Execução por Módulo, Reexecutar Reprovados e Exportação */}
@@ -842,6 +925,134 @@ export default function ValidationCenterPage() {
             </div>
           </dl>
         </div>
+
+        {/* Painel 1-Clique de Jobs & Fila de E-mails (Demonstração ao vivo sem terminal) */}
+        {jobsPanelOpen && (
+          <section className="rounded-xl border border-border bg-card p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="page-eyebrow">Automação e Mensageria (RF-030 a RF-032)</p>
+                <h2 className="section-title text-foreground mt-0.5">
+                  Execução de Jobs e Fila de E-mails (Mailpit / PostgreSQL)
+                </h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <a
+                  href="http://localhost:8025"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-background hover:bg-secondary/60 text-xs font-medium text-foreground"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                  Abrir Mailpit (8025)
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setJobsPanelOpen(false)}
+                  className="text-xs text-muted-foreground hover:text-foreground px-2 py-1"
+                >
+                  Ocultar
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["pending-invites", "Disparar Lembretes (pending-invites)"],
+                  ["daily-aggregate", "Agregação Diária (daily-aggregate)"],
+                  ["calendar-sync", "Sync Agenda .ics (calendar-sync)"],
+                  ["cleanup", "Limpeza de Tokens (cleanup)"],
+                ] as const
+              ).map(([jobKey, label]) => (
+                <button
+                  key={jobKey}
+                  type="button"
+                  disabled={runningJobName !== null}
+                  onClick={() => handleTriggerJob(jobKey)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50 ${
+                    jobKey === "pending-invites"
+                      ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                      : "border border-border bg-background hover:bg-secondary/60 text-foreground"
+                  }`}
+                >
+                  <Send className={`w-3.5 h-3.5 ${runningJobName === jobKey ? "animate-pulse" : ""}`} />
+                  <span>{runningJobName === jobKey ? "Executando..." : label}</span>
+                </button>
+              ))}
+            </div>
+
+            {jobTriggerError && (
+              <div className="rounded-lg border border-clay/30 bg-clay/10 px-4 py-3 text-xs text-clay flex items-center justify-between gap-3">
+                <span>{jobTriggerError}</span>
+                <Link href="/login" className="font-semibold underline underline-offset-4 shrink-0">
+                  Ir para Login
+                </Link>
+              </div>
+            )}
+
+            {lastJobResult && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2 border-t border-border/60">
+                <div className="space-y-2">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    Execuções Recentes (public.job_runs / job_logs)
+                  </p>
+                  {lastJobResult.logs.length > 0 && (
+                    <div className="rounded-lg border border-border bg-secondary/40 p-3 space-y-1 max-h-40 overflow-y-auto font-mono text-[11px]">
+                      {lastJobResult.logs.map((lg: any) => (
+                        <div key={lg.id} className="text-foreground">
+                          <span className="text-primary font-semibold">[{lg.level}]</span> {lg.message}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="divide-y divide-border/60 rounded-lg border border-border bg-background text-xs">
+                    {lastJobResult.runs.length === 0 ? (
+                      <p className="p-3 text-muted-foreground">Nenhuma execução registrada ainda.</p>
+                    ) : (
+                      lastJobResult.runs.map((r: any) => (
+                        <div key={r.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                          <span className="font-mono font-semibold text-foreground">{r.job_name}</span>
+                          <span className="num text-muted-foreground">
+                            {r.status} {r.duration_ms != null ? `· ${r.duration_ms}ms` : ""}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <p className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-muted-foreground">
+                    Fila de E-mails (public.email_outbox)
+                  </p>
+                  <div className="divide-y divide-border/60 rounded-lg border border-border bg-background text-xs max-h-56 overflow-y-auto">
+                    {lastJobResult.outbox.length === 0 ? (
+                      <p className="p-3 text-muted-foreground">
+                        Nenhum e-mail disparado ainda. Cadastre um convidado pendente em evento futuro e clique em
+                        &ldquo;Disparar Lembretes&rdquo;.
+                      </p>
+                    ) : (
+                      lastJobResult.outbox.map((m: any) => (
+                        <div key={m.id} className="px-3 py-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="font-medium text-foreground truncate">{m.to_email}</div>
+                            <div className="text-[11px] text-muted-foreground truncate">
+                              {m.template} · {m.subject}
+                            </div>
+                          </div>
+                          <span className="font-mono text-[10.5px] px-2 py-0.5 rounded bg-secondary text-foreground shrink-0">
+                            {m.status}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* Painel das 5 Jornadas Integradas de Homologação PostgreSQL (Seções 14 e 15) */}
         {journeysResult && (

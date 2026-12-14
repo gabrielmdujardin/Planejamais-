@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { checkBackendEventPermission } from "@/lib/auth/rbac-guard"
 import { createClient } from "@/lib/supabase/server"
 import { EmailService } from "@/src/services/email.service"
 
@@ -23,16 +24,23 @@ export async function POST(
       return NextResponse.json({ error: "Não autenticado" }, { status: 401 })
     }
 
-    const { data: event, error: eventError } = await supabase
-      .from("events")
-      .select("*")
-      .eq("id", eventId)
-      .eq("user_id", user.id)
-      .single()
+    const perm = await checkBackendEventPermission({
+      db: supabase,
+      eventId,
+      userId: user.id,
+      module: "guests",
+      action: "edit",
+    })
 
-    if (eventError || !event) {
+    if (!perm.event) {
       return NextResponse.json({ error: "Evento não encontrado" }, { status: 404 })
     }
+
+    if (!perm.allowed) {
+      return NextResponse.json({ error: perm.reason || "Sem permissão para enviar convites neste evento" }, { status: 403 })
+    }
+
+    const event = perm.event
 
     const { data: guests, error: guestsError } = await supabase
       .from("guests")
