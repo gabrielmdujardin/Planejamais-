@@ -75,14 +75,14 @@ export default function RegisterPage() {
             Seu próximo evento <em className="text-primary">começa aqui</em>.
           </>
         }
-        subtitle="Grátis para começar. Seus convidados não precisam criar conta."
+        subtitle="Convidados e participantes confirmam sem criar conta."
         aside={{
           quote: (
             <>
-              “O link de confirmação evitou <em className="text-lime">surpresas</em> no almoço de 60 anos da minha mãe.”
+              “O link único de confirmação evitou <em className="text-lime">surpresas</em> e fechou o quórum uma semana antes da convenção.”
             </>
           ),
-          caption: "Rafael · 45 convidados",
+          caption: "Produtora de eventos · 150 convidados",
         }}
       >
         <button

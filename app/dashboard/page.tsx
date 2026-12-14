@@ -408,10 +408,6 @@ export default function Dashboard() {
         <div>
           <p className="page-eyebrow">Painel do organizador</p>
           <h1 className="page-title mt-1">Carteira de eventos</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            {user?.name ? `${user.name} · ` : ""}
-            {events.length} {events.length === 1 ? "evento ativo na carteira" : "eventos ativos na carteira"}
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <Link href="/dashboard/analytics">

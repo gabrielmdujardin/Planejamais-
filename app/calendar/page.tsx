@@ -176,9 +176,6 @@ export default function CalendarPage() {
           <div>
             <p className="page-eyebrow">Cronograma integrado</p>
             <h1 className="page-title mt-0.5">Calendário de eventos</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Visualize seus compromissos por data e exporte para Google Calendar, Apple Calendar ou Outlook.
-            </p>
           </div>
         </div>
         <Button
@@ -325,7 +322,6 @@ export default function CalendarPage() {
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="section-title">Filtros e resumo do mês</CardTitle>
-              <CardDescription className="text-xs">Mostrar ou ocultar eventos por segmento</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="grid grid-cols-2 gap-3 pb-4 border-b border-border/60">

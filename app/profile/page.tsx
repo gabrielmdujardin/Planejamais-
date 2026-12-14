@@ -80,9 +80,6 @@ export default function ProfilePage() {
         <div>
           <p className="page-eyebrow">Conta do organizador</p>
           <h1 className="page-title mt-0.5">Meu perfil</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-            Dados cadastrais utilizados na emissão de convites e relatórios executivos.
-          </p>
         </div>
       </div>
 

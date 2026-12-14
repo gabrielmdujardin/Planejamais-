@@ -745,9 +745,6 @@ export default function AnalyticsPage() {
           <div>
             <p className="page-eyebrow">Inteligência operacional</p>
             <h1 className="page-title mt-1">Análises executivas</h1>
-            <p className="mt-1 max-w-2xl text-xs sm:text-sm text-muted-foreground">
-              Painel de decisão com indicadores reais de presença, projeção de cenários, curva de Pareto 80/20 e matriz de risco.
-            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -1130,7 +1127,6 @@ export default function AnalyticsPage() {
                 <Card className="border-border bg-card shadow-sm">
                   <CardHeader>
                     <CardTitle className="text-base">Comparativo avançado</CardTitle>
-                    <CardDescription>Indicadores por evento para priorizar decisões.</CardDescription>
                   </CardHeader>
                   <CardContent className="overflow-x-auto">
                     {data.charts.advancedComparison.length > 0 ? (

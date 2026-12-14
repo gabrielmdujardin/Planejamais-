@@ -203,9 +203,6 @@ export default function ContactsPage() {
           <div>
             <p className="page-eyebrow">Base de relacionamento</p>
             <h1 className="page-title mt-0.5">Contatos e listas</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Gerencie participantes frequentes e listas reutilizáveis para múltiplos eventos.
-            </p>
           </div>
         </div>
       </div>

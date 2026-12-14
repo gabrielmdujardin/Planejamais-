@@ -6,10 +6,8 @@ export default function PricingPage() {
   return (
     <div className="container mx-auto py-12 px-4">
       <div className="text-center max-w-3xl mx-auto mb-12">
-        <h1 className="text-4xl font-bold mb-4">Planos e Preços</h1>
-        <p className="text-xl text-gray-600">
-          Escolha o plano perfeito para suas necessidades de organização de eventos
-        </p>
+        <p className="page-eyebrow">Planos e Licenciamento</p>
+        <h1 className="page-title mt-1">Planos e Preços</h1>
       </div>
 
       <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
@@ -87,12 +85,12 @@ export default function PricingPage() {
                 <span>Convites personalizados</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Integração com WhatsApp</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Exportação em PDF e CSV</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Lembretes automáticos</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Lembretes automáticos por e-mail</span>
               </li>
             </ul>
           </div>
@@ -107,7 +105,7 @@ export default function PricingPage() {
               <span className="text-gray-500">/mês</span>
             </div>
             <p className="text-gray-600 mb-6">Para empresas e eventos profissionais</p>
-            <Link href="/contact">
+            <Link href="/about#contato">
               <Button variant="outline" className="w-full">
                 Fale conosco
               </Button>
@@ -121,24 +119,24 @@ export default function PricingPage() {
                 <span>Convidados ilimitados</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Múltiplos organizadores</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Governança por papéis (RBAC)</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Integração com sistemas de pagamento</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Portal somente-leitura do anfitrião</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Relatórios e análises</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Relatórios executivos e analytics</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>Suporte prioritário</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Trilha de auditoria completa</span>
               </li>
               <li className="flex items-start">
-                <Check className="h-5 w-5 text-emerald-500 mr-2 shrink-0" />
-                <span>API para integrações personalizadas</span>
+                <Check className="h-5 w-5 text-primary mr-2 shrink-0" />
+                <span>Exportação de agenda (.ics)</span>
               </li>
             </ul>
           </div>
@@ -178,19 +176,18 @@ export default function PricingPage() {
         </div>
       </div>
 
-      <div className="mt-16 bg-emerald-50 rounded-xl p-8 max-w-4xl mx-auto">
+      <div className="mt-16 rounded-xl border border-border bg-card p-8 max-w-4xl mx-auto">
         <div className="text-center mb-6">
-          <h2 className="text-2xl font-bold mb-2">Ainda tem dúvidas?</h2>
-          <p className="text-gray-600">Nossa equipe está pronta para ajudar você a escolher o plano ideal.</p>
+          <h2 className="text-2xl font-bold mb-2">Dúvidas sobre o modelo de implantação?</h2>
         </div>
         <div className="flex flex-col sm:flex-row justify-center gap-4">
-          <Link href="/contact">
+          <Link href="/about#contato">
             <Button variant="outline" size="lg">
               Entre em contato
             </Button>
           </Link>
           <Link href="/register">
-            <Button size="lg" className="bg-emerald-600 hover:bg-emerald-700">
+            <Button size="lg">
               Experimente grátis
             </Button>
           </Link>

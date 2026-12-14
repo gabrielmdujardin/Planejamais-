@@ -51,14 +51,14 @@ export default function LoginPage() {
             Que bom te ver <em className="text-primary">de novo</em>.
           </>
         }
-        subtitle="Entre para continuar organizando seus eventos."
+        subtitle="Entre para acessar seus eventos."
         aside={{
           quote: (
             <>
-              “Pela primeira vez, ninguém perguntou <em className="text-lime">quanto eu devo?</em> no grupo.”
+              “Pela primeira vez, fechamos a lista, os fornecedores e o orçamento <em className="text-lime">sem cobrar no grupo</em>.”
             </>
           ),
-          caption: "Mariana · viagem com 14 amigos",
+          caption: "Coordenação de RH e eventos · 180 participantes",
         }}
       >
         {/* Atalho de demonstração */}

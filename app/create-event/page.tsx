@@ -457,9 +457,6 @@ export default function CreateEvent() {
           <div>
             <p className="page-eyebrow">Planejamento guiado</p>
             <h1 className="page-title mt-0.5">Criar novo evento</h1>
-            <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
-              Defina informações, local, regras de acompanhantes, RSVP e teto orçamentário.
-            </p>
           </div>
         </div>
 

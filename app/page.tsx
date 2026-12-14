@@ -137,7 +137,7 @@ export default function Home() {
 
             <Reveal delay={240} className="mt-10 flex flex-wrap items-center gap-3">
               <PillLink href="/register">Criar evento grátis</PillLink>
-              <Link href="/contact" className="btn-pill btn-ghost btn-plain">
+              <Link href="/about#contato" className="btn-pill btn-ghost btn-plain">
                 Falar com a equipe
               </Link>
             </Reveal>
@@ -534,8 +534,8 @@ export default function Home() {
             <div className="md:col-span-5">
               <Logo size="md" />
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                Gestão de eventos corporativos e sociais — convidados, confirmações, fornecedores e orçamento em um só
-                lugar.
+                Gestão de eventos corporativos e colaborativos — convidados, confirmações, fornecedores e orçamento
+                centralizados.
               </p>
             </div>
             {[
@@ -552,7 +552,7 @@ export default function Home() {
                 title: "Empresa",
                 links: [
                   ["Sobre", "/about"],
-                  ["Contato", "/contact"],
+                  ["Contato", "/about#contato"],
                 ],
               },
               {

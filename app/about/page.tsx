@@ -1,65 +1,53 @@
 export default function AboutPage() {
   return (
-    <div className="container mx-auto max-w-4xl py-12 px-4">
-      <h1 className="text-4xl font-bold mb-6">Sobre o Planeja+</h1>
+    <div className="container mx-auto max-w-4xl py-10 px-4 space-y-8">
+      <div className="pb-4 border-b border-border/70">
+        <p className="page-eyebrow">Institucional</p>
+        <h1 className="page-title mt-1">Sobre o Planeja+</h1>
+      </div>
 
-      <div className="prose max-w-none">
-        <p className="text-xl mb-8">
-          O Planeja+ é uma plataforma completa para organização de eventos, desenvolvida para simplificar o planejamento
-          e tornar cada momento especial.
+      <div className="space-y-6 text-sm sm:text-base leading-relaxed text-muted-foreground">
+        <p className="text-foreground text-lg leading-relaxed">
+          O Planeja+ é uma plataforma web voltada à gestão colaborativa e corporativa de eventos, criada para centralizar
+          convidados, confirmação de presença (RSVP), governança de equipe, fornecedores, orçamento e relatórios.
         </p>
 
-        <h2 className="text-2xl font-semibold mt-8 mb-4">Nossa Missão</h2>
-        <p>
-          Nossa missão é tornar a organização de eventos uma experiência simples e agradável. Acreditamos que o tempo
-          deve ser gasto aproveitando os momentos especiais, não se preocupando com a logística.
-        </p>
-
-        <h2 className="text-2xl font-semibold mt-8 mb-4">Nossa História</h2>
-        <p>
-          O Planeja+ nasceu da frustração de seus fundadores ao organizar eventos colaborativos. Percebemos que havia
-          uma necessidade de uma ferramenta que facilitasse a divisão de responsabilidades e custos, mantendo todos
-          informados e organizados.
-        </p>
-        <p>
-          Lançado em 2023, o Planeja+ rapidamente se tornou a escolha preferida para organização de eventos entre amigos
-          e familiares, com foco especial em churrascos, festas de aniversário e encontros casuais.
-        </p>
-
-        <h2 className="text-2xl font-semibold mt-8 mb-4">Nossos Valores</h2>
-        <ul className="list-disc pl-6 space-y-2">
-          <li>
-            <strong>Simplicidade:</strong> Acreditamos que a tecnologia deve simplificar a vida, não complicá-la.
-          </li>
-          <li>
-            <strong>Colaboração:</strong> Facilitamos a colaboração entre pessoas para criar momentos especiais.
-          </li>
-          <li>
-            <strong>Transparência:</strong> Promovemos a transparência na divisão de responsabilidades e custos.
-          </li>
-          <li>
-            <strong>Inovação:</strong> Buscamos constantemente novas formas de melhorar a experiência de organização de
-            eventos.
-          </li>
-        </ul>
-
-        <h2 className="text-2xl font-semibold mt-8 mb-4">Nossa Equipe</h2>
-        <p>
-          Somos uma equipe apaixonada por tecnologia e por criar experiências memoráveis. Nossos desenvolvedores,
-          designers e especialistas em experiência do usuário trabalham juntos para oferecer a melhor plataforma de
-          organização de eventos.
-        </p>
-
-        <div className="bg-emerald-50 p-6 rounded-lg mt-8 border border-emerald-100">
-          <h3 className="text-xl font-semibold text-emerald-800 mb-3">Entre em contato</h3>
-          <p className="text-emerald-700">
-            Tem alguma dúvida ou sugestão? Adoraríamos ouvir você! Entre em contato pelo email
-            <a href="mailto:contato@planejaplus.com" className="text-emerald-600 font-medium">
-              {" "}
-              contato@planejaplus.com
-            </a>
+        <section className="space-y-2">
+          <h2 className="section-title text-foreground">Propósito</h2>
+          <p>
+            Substituir controles fragmentados em planilhas, mensagens informais e formulários isolados por um único fluxo
+            auditável, atendendo equipes de Recursos Humanos (RH), organizadores corporativos e produtoras de eventos.
           </p>
-        </div>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="section-title text-foreground">Pilares do Sistema</h2>
+          <ul className="list-disc pl-6 space-y-1.5">
+            <li>
+              <strong className="text-foreground">RSVP sem atrito:</strong> confirmação por link nominal ou público com
+              fila de aprovação, acompanhantes e restrições alimentares ou de acessibilidade.
+            </li>
+            <li>
+              <strong className="text-foreground">Governança por cargo (RBAC):</strong> delegação segura de módulos entre
+              proprietário, administrador, colaborador, visualizador e anfitrião externo.
+            </li>
+            <li>
+              <strong className="text-foreground">Gestão financeira e prestação de contas:</strong> orçamento corporativo
+              previsto, rateio colaborativo, painel analítico e exportação executiva em PDF.
+            </li>
+          </ul>
+        </section>
+
+        <section id="contato" className="rounded-xl border border-border bg-card p-6 space-y-2">
+          <h2 className="section-title text-foreground">Contato</h2>
+          <p>
+            Dúvidas ou demonstrações acadêmicas e corporativas podem ser encaminhadas para{" "}
+            <a href="mailto:contato@planeja.local" className="font-medium text-primary underline underline-offset-4">
+              contato@planeja.local
+            </a>
+            .
+          </p>
+        </section>
       </div>
     </div>
   )
