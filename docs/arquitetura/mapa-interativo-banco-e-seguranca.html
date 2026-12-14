@@ -6,24 +6,26 @@
   <title>Planeja+ | Mapa Interativo do Banco PostgreSQL, Segurança e Hierarquia RBAC</title>
   <style>
     :root {
-      --paper: #FBF8F2;
-      --paper-deep: #F2EDE3;
+      --paper: #FFFFFF;
+      --paper-deep: #F1F5F9;
       --surface: #FFFFFF;
-      --ink: #1C1A17;
-      --ink-soft: #544E46;
-      --muted: #6F685E;
-      --border: #E2DACB;
-      --primary: #0F5C46;
-      --primary-soft: rgba(15, 92, 70, 0.10);
-      --lime: #C8F169;
-      --clay: #B5552F;
-      --clay-soft: rgba(181, 85, 47, 0.10);
-      --amber: #B45309;
-      --amber-soft: rgba(180, 83, 9, 0.11);
-      --espresso: #141210;
-      --shadow: 0 12px 30px -16px rgba(28, 26, 23, 0.16);
-      --font-sans: "Geist", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
-      --font-mono: "Geist Mono", "Cascadia Code", "Consolas", monospace;
+      --ink: #0F172A;
+      --ink-soft: #334155;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --erd-stroke: #334155;
+      --erd-head: #DCDFE4;
+      --primary: #2563EB;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --lime: #DBEAFE;
+      --clay: #DC2626;
+      --clay-soft: rgba(220, 38, 38, 0.10);
+      --amber: #D97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --espresso: #0F172A;
+      --shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.08);
+      --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
     }
 
     * { box-sizing: border-box; }
@@ -259,14 +261,14 @@
       margin-right: 7px;
     }
 
-    /* Canvas area */
+    /* Canvas area (Miro / Lucidchart whiteboard style) */
     .er-stage-wrap {
       flex: 1;
       position: relative;
       overflow: hidden;
-      background-color: var(--paper);
-      background-image: radial-gradient(#D9D0C1 1px, transparent 1px);
-      background-size: 22px 22px;
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#E2E8F0 1.1px, transparent 1.1px);
+      background-size: 24px 24px;
       cursor: grab;
       user-select: none;
     }
@@ -283,26 +285,26 @@
 
     .zone-box {
       position: absolute;
-      border-radius: 18px;
-      border: 1.5px dashed rgba(28, 26, 23, 0.16);
-      background: rgba(255, 255, 255, 0.42);
+      border-radius: 10px;
+      border: 1.5px dashed #CBD5E1;
+      background: rgba(248, 250, 252, 0.55);
       pointer-events: none;
     }
 
     .zone-label {
       position: absolute;
       top: -12px;
-      left: 16px;
-      background: var(--paper-deep);
-      border: 1px solid var(--border);
-      padding: 3px 10px;
-      border-radius: 999px;
-      font-family: var(--font-mono);
+      left: 14px;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
       font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--ink);
+      color: #334155;
     }
 
     .er-svg {
@@ -316,23 +318,23 @@
 
     .rel-path {
       fill: none;
-      stroke-width: 1.8;
-      opacity: 0.55;
+      stroke-width: 1.75;
+      opacity: 0.78;
       transition: opacity 150ms ease, stroke-width 150ms ease;
     }
-    .rel-path.domain { stroke: #0F5C46; }
-    .rel-path.security { stroke: #B5552F; }
-    .rel-path.trigger { stroke: #B45309; stroke-dasharray: 5 4; }
+    .rel-path.domain { stroke: #334155; }
+    .rel-path.security { stroke: #2563EB; }
+    .rel-path.trigger { stroke: #D97706; stroke-dasharray: 6 4; }
     .rel-path.highlighted {
       opacity: 1;
-      stroke-width: 3.2;
-      filter: drop-shadow(0 0 4px rgba(15, 92, 70, 0.35));
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 3px rgba(37, 99, 235, 0.35));
     }
-    .rel-path.dimmed { opacity: 0.12; }
+    .rel-path.dimmed { opacity: 0.14; }
 
     .rel-label-bg {
-      fill: #FBF8F2;
-      stroke: #E2DACB;
+      fill: #FFFFFF;
+      stroke: #CBD5E1;
       stroke-width: 1;
       opacity: 0;
       transition: opacity 150ms ease;
@@ -341,7 +343,7 @@
       font-family: var(--font-mono);
       font-size: 9.5px;
       font-weight: 600;
-      fill: #1C1A17;
+      fill: #0F172A;
       opacity: 0;
       transition: opacity 150ms ease;
     }
@@ -350,13 +352,13 @@
       opacity: 1;
     }
 
-    /* Table Nodes */
+    /* Table Nodes — Classic Clean UML / ERD Box */
     .db-table {
       position: absolute;
-      width: 272px;
-      background: var(--surface);
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
+      width: 274px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--erd-stroke);
+      border-radius: 8px;
       box-shadow: var(--shadow);
       z-index: 5;
       transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
@@ -369,7 +371,7 @@
     .db-table.highlighted {
       z-index: 16;
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 92, 70, 0.2), var(--shadow);
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.22), var(--shadow);
     }
     .db-table.dimmed {
       opacity: 0.28;
@@ -377,31 +379,38 @@
     .db-table.focused {
       z-index: 18;
       border-color: var(--primary);
-      box-shadow: 0 0 0 4px rgba(200, 241, 105, 0.8), 0 18px 40px -12px rgba(15, 92, 70, 0.35);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 14px 30px -10px rgba(37, 99, 235, 0.25);
     }
 
     .db-table-head {
-      padding: 9px 11px;
+      padding: 8px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      border-bottom: 1px solid var(--border);
+      background: var(--erd-head);
+      color: #0F172A;
+      border-bottom: 1.5px solid var(--erd-stroke);
+      border-top: 3px solid var(--erd-stroke);
       cursor: pointer;
     }
-    .db-table-head.auth { background: rgba(181, 85, 47, 0.11); }
-    .db-table-head.core { background: rgba(15, 92, 70, 0.10); }
-    .db-table-head.rbac { background: #141210; color: #F2EDE3; }
-    .db-table-head.infra { background: rgba(180, 83, 9, 0.11); }
+    .db-table-head.auth { border-top-color: #DC2626; }
+    .db-table-head.core { border-top-color: #0F766E; }
+    .db-table-head.rbac { border-top-color: #2563EB; }
+    .db-table-head.infra { border-top-color: #D97706; }
 
     .db-table-title-wrap {
       min-width: 0;
+      flex: 1;
+      text-align: center;
+      padding-left: 34px;
     }
 
     .db-table-name {
-      font-family: var(--font-mono);
-      font-size: 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
       font-weight: 700;
+      color: #0F172A;
       display: block;
       white-space: nowrap;
       overflow: hidden;
@@ -410,63 +419,82 @@
 
     .db-table-sub {
       font-size: 10px;
-      opacity: 0.78;
+      color: #475569;
       display: block;
     }
 
     .zoom-node-btn {
-      border: 1px solid rgba(128, 128, 128, 0.3);
-      background: rgba(255, 255, 255, 0.85);
-      color: var(--ink);
+      border: 1px solid #94A3B8;
+      background: #FFFFFF;
+      color: #334155;
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
-      padding: 3px 6px;
-      border-radius: 6px;
+      padding: 2px 6px;
+      border-radius: 5px;
       cursor: pointer;
       flex-shrink: 0;
     }
     .zoom-node-btn:hover {
-      background: var(--lime);
-      border-color: var(--ink);
+      background: #2563EB;
+      color: #FFFFFF;
+      border-color: #2563EB;
     }
 
     .db-cols {
       list-style: none;
       margin: 0;
-      padding: 4px 0;
+      padding: 0;
     }
 
     .db-col {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       justify-content: space-between;
-      gap: 6px;
-      padding: 4px 10px;
       font-size: 11px;
-      border-bottom: 1px solid rgba(226, 218, 203, 0.45);
+      border-bottom: 1px solid #E2E8F0;
       cursor: help;
       transition: background 100ms ease;
     }
     .db-col:last-child { border-bottom: none; }
     .db-col:hover {
-      background: var(--paper-deep);
+      background: #F1F5F9;
     }
     .db-col.col-highlighted {
-      background: rgba(200, 241, 105, 0.35);
+      background: #DBEAFE;
     }
 
-    .col-left {
+    .col-key-gutter {
+      width: 52px;
+      flex-shrink: 0;
+      border-right: 1px solid #94A3B8;
+      padding: 5px 6px;
       display: flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 3px;
+      background: #FAFBFC;
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .col-right-body {
+      flex: 1;
       min-width: 0;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
     }
 
     .col-name {
-      font-family: var(--font-mono);
-      font-size: 10.8px;
+      font-family: var(--font-sans);
+      font-size: 11.5px;
       font-weight: 500;
+      color: #0F172A;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -475,7 +503,7 @@
     .col-type {
       font-family: var(--font-mono);
       font-size: 9.5px;
-      color: var(--muted);
+      color: #64748B;
       flex-shrink: 0;
     }
 
@@ -488,11 +516,18 @@
       flex-shrink: 0;
       letter-spacing: 0.03em;
     }
-    .key-pk { background: #141210; color: #C8F169; }
-    .key-fk { background: rgba(15, 92, 70, 0.14); color: #0F5C46; border: 1px solid rgba(15, 92, 70, 0.3); }
-    .key-uk { background: rgba(180, 83, 9, 0.14); color: #92400E; }
-    .key-chk { background: rgba(181, 85, 47, 0.13); color: #B5552F; }
-    .key-trg { background: #F2EDE3; color: #544E46; border: 1px solid #D9D0C1; }
+    .key-pk { background: #0F172A; color: #FFFFFF; }
+    .key-fk { background: #E2E8F0; color: #1E293B; border: 1px solid #94A3B8; }
+    .key-uk { background: #DBEAFE; color: #1D4ED8; }
+    .key-chk { background: #FEF3C7; color: #92400E; }
+    .key-trg { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+
+    .gutter-key { font-weight: 700; font-size: 10px; }
+    .gutter-key.pk { color: #0F172A; }
+    .gutter-key.fk { color: #2563EB; }
+    .gutter-key.uk { color: #0F766E; }
+    .gutter-key.chk { color: #B45309; }
+    .gutter-key.trg { color: #64748B; }
 
     /* Controls overlay */
     .canvas-controls {
@@ -938,9 +973,9 @@
           <div class="legend-item"><span class="key-tag key-fk">FK</span> Chave Estrangeira</div>
           <div class="legend-item"><span class="key-tag key-uk">UK</span> Unica (Unique)</div>
           <div class="legend-item"><span class="key-tag key-chk">CHK</span> Regra / Check</div>
-          <div class="legend-item"><span class="line-sample" style="background:#0F5C46"></span> Relacao de Dominio</div>
-          <div class="legend-item"><span class="line-sample" style="background:#B5552F"></span> Seguranca & RBAC</div>
-          <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #B45309"></span> Trigger / Analytics</div>
+          <div class="legend-item"><span class="line-sample" style="background:#334155"></span> Relacao de Dominio (1:N)</div>
+          <div class="legend-item"><span class="line-sample" style="background:#2563EB"></span> Seguranca & RBAC</div>
+          <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #D97706"></span> Trigger / Analytics</div>
         </div>
 
         <div id="er-canvas" class="er-canvas">
@@ -1594,7 +1629,7 @@ const RELATIONS = [
 ];
 
 // ================= RENDERIZACAO DO MAPA ER + ZOOM/PAN + TOOLTIPS =================
-const domainColors = { auth: "#B5552F", core: "#0F5C46", rbac: "#141210", infra: "#B45309" };
+const domainColors = { auth: "#DC2626", core: "#0F766E", rbac: "#2563EB", infra: "#D97706" };
 const domainLabels = { auth: "Autenticacao", core: "Dominio", rbac: "RBAC & Auditoria", infra: "Infra / Analytics" };
 const headClassMap = { auth: "auth", core: "core", rbac: "rbac", infra: "infra" };
 
@@ -1697,19 +1732,21 @@ function buildNodes() {
       li.className = "db-col";
       li.id = `col-${t.id}-${col.name}`;
 
-      const tagsHtml = col.keys
-        .map((k) => {
-          const cls = k === "PK" ? "key-pk" : k === "FK" ? "key-fk" : k === "UK" ? "key-uk" : k === "CHK" ? "key-chk" : "key-trg";
-          return `<span class="key-tag ${cls}">${k}</span>`;
-        })
-        .join("");
+      const tagsHtml = col.keys.length
+        ? col.keys
+            .map((k) => {
+              const cls = k === "PK" ? "pk" : k === "FK" ? "fk" : k === "UK" ? "uk" : k === "CHK" ? "chk" : "trg";
+              return `<span class="gutter-key ${cls}">${k}</span>`;
+            })
+            .join("/")
+        : "";
 
       li.innerHTML = `
-        <div class="col-left">
-          ${tagsHtml}
+        <div class="col-key-gutter">${tagsHtml}</div>
+        <div class="col-right-body">
           <span class="col-name">${col.name}</span>
+          <span class="col-type">${col.type}</span>
         </div>
-        <span class="col-type">${col.type}</span>
       `;
 
       li.addEventListener("mouseenter", (e) => {
@@ -1739,17 +1776,21 @@ function buildNodes() {
 }
 
 function drawRelations() {
+  const strokePalette = { domain: "#334155", security: "#2563EB", trigger: "#D97706" };
   svgLayer.innerHTML = `
     <defs>
-      <marker id="arr-domain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 8 5 L 0 9 z" fill="#0F5C46" />
-      </marker>
-      <marker id="arr-security" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 8 5 L 0 9 z" fill="#B5552F" />
-      </marker>
-      <marker id="arr-trigger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 8 5 L 0 9 z" fill="#B45309" />
-      </marker>
+      ${Object.entries(strokePalette)
+        .map(
+          ([kind, color]) => `
+        <marker id="cf-one-${kind}" viewBox="0 0 12 14" refX="11" refY="7" markerWidth="11" markerHeight="12" orient="auto-start-reverse">
+          <line x1="6" y1="2" x2="6" y2="12" stroke="${color}" stroke-width="1.8" />
+        </marker>
+        <marker id="cf-many-${kind}" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+          <path d="M 2 7 L 12 2 M 2 7 L 12 7 M 2 7 L 12 12" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        </marker>
+      `
+        )
+        .join("")}
     </defs>
   `;
 
@@ -1759,7 +1800,7 @@ function drawRelations() {
     nodePos[t.id] = { x: t.x, y: t.y, w: el.offsetWidth, h: el.offsetHeight };
   });
 
-  RELATIONS.forEach((rel, idx) => {
+  RELATIONS.forEach((rel) => {
     const a = nodePos[rel.from];
     const b = nodePos[rel.to];
     if (!a || !b) return;
@@ -1782,7 +1823,7 @@ function drawRelations() {
       bx = b.x + b.w;
     }
 
-    const dx = Math.max(45, Math.abs(bx - ax) * 0.45);
+    const dx = Math.max(48, Math.abs(bx - ax) * 0.48);
     const c1x = ax >= a.x + a.w ? ax + dx : ax - dx;
     const c2x = bx <= b.x ? bx - dx : bx + dx;
     const d = `M ${ax} ${ay} C ${c1x} ${ay}, ${c2x} ${by}, ${bx} ${by}`;
@@ -1797,7 +1838,19 @@ function drawRelations() {
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
     path.setAttribute("d", d);
     path.setAttribute("class", `rel-path ${rel.kind}`);
-    path.setAttribute("marker-end", `url(#arr-${rel.kind})`);
+
+    const isOneToOne = rel.label.startsWith("1:1");
+    const isOneToMany = rel.label.includes("Trigger cria owner");
+    if (isOneToOne) {
+      path.setAttribute("marker-start", `url(#cf-one-${rel.kind})`);
+      path.setAttribute("marker-end", `url(#cf-one-${rel.kind})`);
+    } else if (isOneToMany) {
+      path.setAttribute("marker-start", `url(#cf-one-${rel.kind})`);
+      path.setAttribute("marker-end", `url(#cf-many-${rel.kind})`);
+    } else {
+      path.setAttribute("marker-start", `url(#cf-many-${rel.kind})`);
+      path.setAttribute("marker-end", `url(#cf-one-${rel.kind})`);
+    }
 
     const mx = (ax + bx) / 2;
     const my = (ay + by) / 2;

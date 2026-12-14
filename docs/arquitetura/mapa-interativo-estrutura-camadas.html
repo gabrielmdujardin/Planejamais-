@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planeja+ | Mapa Interativo da Estrutura do Projeto e Arquitetura em Camadas</title>
+  <style>
+    :root {
+      --paper: #FFFFFF;
+      --paper-deep: #F1F5F9;
+      --surface: #FFFFFF;
+      --ink: #0F172A;
+      --ink-soft: #334155;
+      --muted: #64748B;
+      --border: #CBD5E1;
+      --erd-stroke: #334155;
+      --erd-head: #DCDFE4;
+      --primary: #2563EB;
+      --primary-soft: rgba(37, 99, 235, 0.10);
+      --shadow: 0 3px 10px -2px rgba(15, 23, 42, 0.08);
+      --font-sans: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 20px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 30;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      font-family: var(--font-mono);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .flow-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .flow-btn {
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .flow-btn:hover { border-color: var(--primary); color: var(--ink); }
+    .flow-btn.active {
+      background: var(--primary);
+      color: #FFFFFF;
+      border-color: var(--primary);
+    }
+
+    .main-wrap {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .sidebar-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin: 0 0 8px 0;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      color: var(--ink);
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+    }
+
+    .node-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+      margin-bottom: 3px;
+      border: 1px solid transparent;
+    }
+    .list-item:hover { background: #F1F5F9; }
+    .list-item.selected {
+      background: var(--primary-soft);
+      border-color: rgba(37, 99, 235, 0.3);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .layer-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-right: 8px;
+    }
+
+    /* Stage */
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-color: #FFFFFF;
+      background-image: radial-gradient(#E2E8F0 1.1px, transparent 1.1px);
+      background-size: 24px 24px;
+      cursor: grab;
+      user-select: none;
+    }
+    .stage-wrap.panning { cursor: grabbing; }
+
+    .arch-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1860px;
+      height: 1280px;
+      transform-origin: 0 0;
+    }
+
+    .layer-band {
+      position: absolute;
+      left: 28px;
+      width: 1804px;
+      border-radius: 10px;
+      border: 1.5px dashed #CBD5E1;
+      background: rgba(248, 250, 252, 0.58);
+      pointer-events: none;
+    }
+
+    .layer-label {
+      position: absolute;
+      top: -12px;
+      left: 16px;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+      padding: 2px 10px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #334155;
+    }
+
+    .arch-svg {
+      position: absolute;
+      inset: 0;
+      width: 1860px;
+      height: 1280px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .rel-path {
+      fill: none;
+      stroke: #475569;
+      stroke-width: 1.75;
+      opacity: 0.72;
+      transition: opacity 150ms ease, stroke-width 150ms ease;
+    }
+    .rel-path.sec { stroke: #2563EB; }
+    .rel-path.data { stroke: #0F766E; }
+    .rel-path.infra { stroke: #D97706; stroke-dasharray: 6 4; }
+    .rel-path.highlighted {
+      opacity: 1;
+      stroke-width: 2.8;
+      filter: drop-shadow(0 0 3px rgba(37, 99, 235, 0.35));
+    }
+    .rel-path.dimmed { opacity: 0.12; }
+
+    /* ERD/UML Whiteboard Node Cards */
+    .mod-card {
+      position: absolute;
+      width: 318px;
+      background: #FFFFFF;
+      border: 1.5px solid var(--erd-stroke);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      z-index: 5;
+      overflow: hidden;
+      transition: opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .mod-card:hover { z-index: 15; border-color: var(--primary); }
+    .mod-card.highlighted {
+      z-index: 16;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.22), var(--shadow);
+    }
+    .mod-card.dimmed { opacity: 0.24; }
+    .mod-card.focused {
+      z-index: 18;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 14px 28px -10px rgba(37, 99, 235, 0.24);
+    }
+
+    .mod-head {
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--erd-head);
+      color: var(--ink);
+      border-bottom: 1.5px solid var(--erd-stroke);
+      border-top: 3px solid var(--erd-stroke);
+      cursor: pointer;
+    }
+    .mod-head.l1 { border-top-color: #0F766E; }
+    .mod-head.l2 { border-top-color: #DC2626; }
+    .mod-head.l3 { border-top-color: #2563EB; }
+    .mod-head.l4 { border-top-color: #7C3AED; }
+    .mod-head.l5 { border-top-color: #D97706; }
+
+    .mod-title-wrap {
+      flex: 1;
+      text-align: center;
+      padding-left: 34px;
+      min-width: 0;
+    }
+
+    .mod-name {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      display: block;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mod-sub {
+      font-size: 10px;
+      color: #475569;
+      display: block;
+    }
+
+    .zoom-btn {
+      border: 1px solid #94A3B8;
+      background: #FFFFFF;
+      color: #334155;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .zoom-btn:hover { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
+
+    .mod-rows {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .mod-row {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid #E2E8F0;
+      cursor: help;
+      transition: background 100ms ease;
+    }
+    .mod-row:last-child { border-bottom: none; }
+    .mod-row:hover { background: #F1F5F9; }
+
+    .row-gutter {
+      width: 54px;
+      flex-shrink: 0;
+      border-right: 1px solid #94A3B8;
+      background: #FAFBFC;
+      padding: 5px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .row-body {
+      flex: 1;
+      min-width: 0;
+      padding: 5px 9px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .row-path {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: #0F172A;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-role {
+      font-size: 10px;
+      color: #64748B;
+      flex-shrink: 0;
+    }
+
+    .legend-overlay {
+      position: absolute;
+      top: 14px;
+      left: 18px;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      box-shadow: var(--shadow);
+      z-index: 24;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-soft);
+    }
+
+    .tag-pill {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #E2E8F0;
+      color: #0F172A;
+      border: 1px solid #94A3B8;
+    }
+
+    .line-sample {
+      width: 18px;
+      height: 2.5px;
+      display: inline-block;
+    }
+
+    .canvas-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 18px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      z-index: 25;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { background: #E2E8F0; border-color: var(--primary); }
+
+    .zoom-readout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 0 8px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    /* Right Inspector */
+    .inspector {
+      width: 335px;
+      flex-shrink: 0;
+      background: #FFFFFF;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      z-index: 20;
+    }
+
+    .insp-box {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .insp-box h3 {
+      margin: 6px 0 8px 0;
+      font-size: 15.5px;
+      font-family: var(--font-mono);
+    }
+
+    .insp-desc {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      margin: 0;
+    }
+
+    .conn-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      margin-top: 6px;
+      cursor: pointer;
+    }
+    .conn-chip:hover { border-color: var(--primary); background: #EFF6FF; }
+
+    /* Tooltip */
+    .hover-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 100;
+      max-width: 350px;
+      background: #0F172A;
+      color: #F8FAFC;
+      border: 1px solid #3B82F6;
+      border-radius: 10px;
+      padding: 11px 13px;
+      box-shadow: 0 20px 44px -12px rgba(15, 23, 42, 0.45);
+      font-size: 12px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .tooltip-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #DBEAFE;
+      color: #1E3A8A;
+      margin-bottom: 5px;
+    }
+
+    .tooltip-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #FFFFFF;
+      margin-bottom: 4px;
+    }
+
+    .tooltip-meta {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #93C5FD;
+    }
+
+    @media (max-width: 1050px) {
+      .sidebar { width: 220px; }
+      .inspector { width: 270px; }
+    }
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .topbar { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">P+</div>
+      <div>
+        <h1>Planeja+ — Estrutura do Projeto & Arquitetura em 5 Camadas</h1>
+        <p>Monólito Modular Full-Stack (Next.js 16 + PostgreSQL 16 + Docker Compose) · Passe o cursor para ver cada pasta e arquivo</p>
+      </div>
+    </div>
+
+    <div class="flow-bar" role="group" aria-label="Destacar fluxo por camadas">
+      <button class="flow-btn active" data-flow="all">Todas as Camadas</button>
+      <button class="flow-btn" data-flow="auth">Fluxo: Login & Sessão</button>
+      <button class="flow-btn" data-flow="rbac">Fluxo: Evento & RBAC</button>
+      <button class="flow-btn" data-flow="rsvp">Fluxo: RSVP & Mailpit</button>
+      <button class="flow-btn" data-flow="fin">Fluxo: Financeiro & PDF</button>
+      <button class="flow-btn" data-flow="ci">Fluxo: Docker & CI</button>
+    </div>
+  </header>
+
+  <div class="main-wrap">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <p class="sidebar-title">Camadas e Pastas (15 Blocos)</p>
+        <input id="search-input" type="search" class="search-input" placeholder="Buscar pasta ou arquivo (ex: rbac, middleware)..." />
+      </div>
+      <div id="node-list" class="node-list"></div>
+    </aside>
+
+    <div id="stage-wrap" class="stage-wrap">
+      <div class="legend-overlay">
+        <div class="legend-item"><span class="tag-pill">UI</span> Páginas / React</div>
+        <div class="legend-item"><span class="tag-pill">EDGE</span> Middleware / JWT</div>
+        <div class="legend-item"><span class="tag-pill">API</span> Actions / REST</div>
+        <div class="legend-item"><span class="tag-pill">DOM</span> Domínio / Segurança</div>
+        <div class="legend-item"><span class="tag-pill">DB</span> SQL / Docker / CI</div>
+        <div class="legend-item"><span class="line-sample" style="background:#475569"></span> Fluxo Padrão</div>
+        <div class="legend-item"><span class="line-sample" style="background:#2563EB"></span> Validação / Segurança</div>
+        <div class="legend-item"><span class="line-sample" style="background:#0F766E"></span> Persistência SQL</div>
+        <div class="legend-item"><span class="line-sample" style="border-top:2px dashed #D97706"></span> Infra / CI</div>
+      </div>
+
+      <div id="arch-canvas" class="arch-canvas">
+        <div class="layer-band" style="top: 56px; height: 215px;">
+          <span class="layer-label">Camada 1 — Apresentação e Interface (Cliente React / Next.js SSR)</span>
+        </div>
+        <div class="layer-band" style="top: 294px; height: 195px;">
+          <span class="layer-label">Camada 2 — Borda e Interceptação (Edge Middleware)</span>
+        </div>
+        <div class="layer-band" style="top: 512px; height: 215px;">
+          <span class="layer-label">Camada 3 — Aplicação e Controladores de Entrada (Next.js Servidor)</span>
+        </div>
+        <div class="layer-band" style="top: 750px; height: 245px;">
+          <span class="layer-label">Camada 4 — Domínio, Segurança, Mensageria e Jobs</span>
+        </div>
+        <div class="layer-band" style="top: 1018px; height: 235px;">
+          <span class="layer-label">Camada 5 — Persistência PostgreSQL 16, Infraestrutura Docker & Qualidade</span>
+        </div>
+
+        <svg id="arch-svg" class="arch-svg" viewBox="0 0 1860 1280"></svg>
+        <div id="nodes-layer"></div>
+      </div>
+
+      <div class="canvas-controls">
+        <button class="ctrl-btn" id="btn-zoom-out">-</button>
+        <span class="zoom-readout" id="zoom-readout">75%</span>
+        <button class="ctrl-btn" id="btn-zoom-in">+</button>
+        <button class="ctrl-btn" id="btn-fit">Enquadrar Tudo</button>
+        <button class="ctrl-btn" id="btn-reset">Limpar Foco</button>
+      </div>
+    </div>
+
+    <aside id="inspector" class="inspector">
+      <div class="insp-box">
+        <span class="tag-pill" id="insp-badge">ARQUITETURA</span>
+        <h3 id="insp-title">Monólito Modular em Camadas</h3>
+        <p id="insp-desc" class="insp-desc">
+          Passe o cursor ou clique em qualquer pasta/arquivo no diagrama para explicar seu papel na banca. Use os botões de fluxo no topo para iluminar o caminho completo de cada funcionalidade pelas 5 camadas.
+        </p>
+      </div>
+      <div class="insp-box">
+        <p class="sidebar-title">Comunicação entre Camadas</p>
+        <div id="insp-rels">
+          <p class="insp-desc" style="font-size:12px;">Selecione um módulo para visualizar suas conexões de entrada e saída.</p>
+        </div>
+      </div>
+      <div class="insp-box">
+        <p class="sidebar-title">Por que essa arquitetura?</p>
+        <p class="insp-desc" style="font-size:12px;">
+          Reúne frontend e backend no mesmo repositório tipado com TypeScript, isolando regras de domínio (<code>lib/domain/</code>), segurança (<code>middleware.ts</code> + <code>lib/auth/</code>) e PostgreSQL 16 (<code>database/</code>) em Docker Compose.
+        </p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="hover-tooltip" class="hover-tooltip"></div>
+
+<script>
+const MODULES = [
+  // CAMADA 1: APRESENTAÇÃO
+  {
+    id: "app_pages",
+    layer: 1,
+    title: "app/ (Páginas)",
+    sub: "Rotas públicas e privadas",
+    x: 56, y: 84,
+    flows: ["auth", "rbac", "rsvp", "fin"],
+    desc: "Páginas da interface organizadas pelo App Router do Next.js 16 (SSR na Landing Page e páginas interativas no painel).",
+    rows: [
+      { tag: "SSR", path: "app/page.tsx", role: "Landing Page", info: "Página inicial renderizada no servidor (SEO + apresentação do Planeja+)." },
+      { tag: "UI", path: "login/ · register/", role: "Acesso", info: "Telas de autenticação e cadastro de organizadores." },
+      { tag: "UI", path: "dashboard/ · analytics/", role: "Painel + ECharts", info: "Carteira de eventos, KPIs e gráficos Apache ECharts." },
+      { tag: "UI", path: "event/[id]/ · host-view/", role: "Central Evento", info: "Gestão de convidados, finanças, fotos, RBAC e visão somente-leitura." },
+      { tag: "PUB", path: "confirm/[token]/ · convite/", role: "RSVP sem login", info: "Fluxo público para convidado responder presença e acompanhantes." },
+      { tag: "UI", path: "calendar/ · contacts/ · validation/", role: "Apoio & TCC", info: "Agenda (.ics), contatos reutilizáveis e Central de Validação." }
+    ]
+  },
+  {
+    id: "components",
+    layer: 1,
+    title: "components/",
+    sub: "Componentes React + shadcn",
+    x: 470, y: 84,
+    flows: ["rbac", "rsvp", "fin"],
+    desc: "Blocos visuais reutilizáveis com Tailwind CSS, Radix UI (shadcn/ui), Apache ECharts e gerador visual de PDFs.",
+    rows: [
+      { tag: "UI", path: "components/ui/", role: "shadcn / Radix", info: "Botões, inputs, dialogs, tabelas e menus acessíveis." },
+      { tag: "VIZ", path: "components/charts/", role: "Apache ECharts", info: "Gráficos dinâmicos (funil RSVP, Pareto de custos, cenários) com ssr: false." },
+      { tag: "PDF", path: "components/reports/", role: "Relatórios A4", info: "Templates estruturados para exportação executiva e dossiê em PDF." },
+      { tag: "MOD", path: "event-team-manager.tsx", role: "RBAC Tela", info: "Interface de convites, papéis, permissões e auditoria do evento." },
+      { tag: "MOD", path: "guest-list.tsx · items-list.tsx", role: "Listas CRUD", info: "Tabelas de convidados, importação CSV e lançamentos financeiros." }
+    ]
+  },
+  {
+    id: "stores_ctx",
+    layer: 1,
+    title: "stores/ & context/",
+    sub: "Estado reativo no cliente",
+    x: 900, y: 84,
+    flows: ["auth", "rbac", "fin"],
+    desc: "Gerencia estado compartilhado no navegador com Zustand e sessão autenticada via React Context, mantendo modo demo isolado.",
+    rows: [
+      { tag: "ST", path: "stores/event-store.ts", role: "Zustand", info: "Sincroniza eventos, convidados, despesas e equipe na interface sem recarregar tudo." },
+      { tag: "ST", path: "stores/contact-store.ts", role: "Zustand", info: "Gerencia lista de contatos e grupos no cliente." },
+      { tag: "CTX", path: "context/auth-context.tsx", role: "AuthProvider", info: "Provê usuário ativo, login, logout e isolamento do modo demonstração." }
+    ]
+  },
+  {
+    id: "design_sys",
+    layer: 1,
+    title: "DESIGN.md & styles",
+    sub: "Identidade e acessibilidade",
+    x: 1330, y: 84,
+    flows: ["fin"],
+    desc: "Documentação oficial de design tokens, tipografia tabular e controles de acessibilidade (alto contraste e tamanho de fonte).",
+    rows: [
+      { tag: "DOC", path: "DESIGN.md", role: "Design System", info: "Guia de tokens semânticos, tipografia e padrões visuais." },
+      { tag: "A11Y", path: "accessibility-menu.tsx", role: "WCAG 2.2", info: "Ajuste de fonte, alto contraste e redução de movimento na navbar." }
+    ]
+  },
+
+  // CAMADA 2: BORDA
+  {
+    id: "middleware",
+    layer: 2,
+    title: "middleware.ts",
+    sub: "Guardião de borda (Edge)",
+    x: 240, y: 318,
+    flows: ["auth", "rbac", "rsvp"],
+    desc: "Intercepta todas as requisições HTTP antes das páginas privadas e APIs públicas para aplicar rate limit e validar sessão.",
+    rows: [
+      { tag: "EDGE", path: "middleware.ts", role: "Interceptador", info: "Checa cookie planeja_session_token e decide acesso ou redirect para /login." },
+      { tag: "SEC", path: "lib/rate-limit.ts", role: "10 req/min/IP", info: "Bloqueia abuso em rotas públicas/RSVP com HTTP 429 (teto RNF-004: 20)." }
+    ]
+  },
+  {
+    id: "edge_sec",
+    layer: 2,
+    title: "lib/auth/edge-jwt & guard",
+    sub: "Web Crypto na borda",
+    x: 780, y: 318,
+    flows: ["auth", "rbac", "rsvp"],
+    desc: "Verifica assinatura JWT HMAC-SHA256 usando Web Crypto API compatível com Edge Runtime e avalia regras de rotas.",
+    rows: [
+      { tag: "JWT", path: "lib/auth/edge-jwt.ts", role: "HMAC-SHA256", info: "Valida assinatura e expiração do JWT sem depender de módulos nativos do Node." },
+      { tag: "RTE", path: "lib/security/route-guard.ts", role: "Política Rotas", info: "Classifica rotas privadas, públicas de RSVP e endpoints com rate limit." }
+    ]
+  },
+
+  // CAMADA 3: APLICAÇÃO
+  {
+    id: "server_actions",
+    layer: 3,
+    title: "app/actions/",
+    sub: "Server Actions (Next.js)",
+    x: 190, y: 540,
+    flows: ["rbac", "fin"],
+    desc: "Funções executadas no servidor acionadas diretamente pelas telas autenticadas para manipular eventos, despesas, fotos e contatos.",
+    rows: [
+      { tag: "ACT", path: "events.ts · items.ts", role: "Eventos/Custos", info: "CRUD autenticado de eventos e despesas com checagem RBAC por módulo." },
+      { tag: "ACT", path: "photos.ts · contacts.ts", role: "Galeria/Agenda", info: "Upload/remoção de mídia e manutenção da agenda reutilizável." },
+      { tag: "ACT", path: "profile.ts", role: "Perfil", info: "Atualização segura dos dados do organizador logado." }
+    ]
+  },
+  {
+    id: "api_routes",
+    layer: 3,
+    title: "app/api/",
+    sub: "Endpoints REST internos e públicos",
+    x: 820, y: 540,
+    flows: ["auth", "rbac", "rsvp", "fin", "ci"],
+    desc: "Rotas HTTP REST para autenticação, links públicos de RSVP, moderação de equipe/convidados, exportação .ics, jobs e healthcheck.",
+    rows: [
+      { tag: "API", path: "/api/auth/*", role: "Sessão", info: "Login, register, logout, password-recovery e session." },
+      { tag: "API", path: "/api/events/[id]/team & host", role: "RBAC/Anfitrião", info: "Gestão hierárquica de colaboradores e portal somente-leitura." },
+      { tag: "API", path: "/api/confirm/[token]/*", role: "RSVP Público", info: "Confirmação, recusa e download .ics pelo convidado sem conta." },
+      { tag: "API", path: "/api/jobs/* · /api/health", role: "Cron & Saúde", info: "Disparo protegido por CRON_SECRET e probe de saúde do container." }
+    ]
+  },
+
+  // CAMADA 4: DOMÍNIO & SERVIÇOS
+  {
+    id: "domain_zod",
+    layer: 4,
+    title: "lib/domain/ & validation",
+    sub: "Regras puras e contratos Zod",
+    x: 56, y: 780,
+    flows: ["rbac", "rsvp", "fin"],
+    desc: "Concentra as 18 Regras de Negócio (RN-001 a RN-018), matriz RBAC e validação estrita de payloads em runtime com Zod.",
+    rows: [
+      { tag: "RN", path: "business-rules.ts", role: "RN-001..018", info: "Cálculos de rateio, contagem de confirmados, exclusão nominal e ICS." },
+      { tag: "RBAC", path: "lib/domain/rbac.ts", role: "5 Papéis", info: "Hierarquia owner/admin/collaborator/viewer/external_host e presets." },
+      { tag: "ZOD", path: "lib/validation.ts", role: "RNF-006", info: "Valida formatos e descarta campos injetados (Mass Assignment)." }
+    ]
+  },
+  {
+    id: "auth_rbac",
+    layer: 4,
+    title: "lib/auth/ & security/",
+    sub: "Criptografia e guarda RBAC",
+    x: 495, y: 780,
+    flows: ["auth", "rbac", "ci"],
+    desc: "Implementa hash Scrypt, geração/verificação de sessões em banco, lockout por falhas e guarda de autorização no backend.",
+    rows: [
+      { tag: "SEC", path: "password.ts", role: "Scrypt/JWT", info: "Hash $scrypt$ com salt aleatório, timingSafeEqual e SHA-256 de tokens." },
+      { tag: "SVC", path: "auth-service.ts", role: "Sessões DB", info: "Login, bloqueio após 5 erros (15 min) e revogação via revoked_at." },
+      { tag: "RBAC", path: "rbac-guard.ts · cron-auth.ts", role: "Permissões", info: "checkBackendEventPermission() e autenticação de jobs." }
+    ]
+  },
+  {
+    id: "services_io",
+    layer: 4,
+    title: "services/, reports/, email & storage",
+    sub: "Mensageria, PDF e arquivos locais",
+    x: 940, y: 780,
+    flows: ["rsvp", "fin"],
+    desc: "Camada de serviços operacionais: envio SMTP sanitizado, coleta e exportação PDF, além de gravação local de fotos com SHA-256.",
+    rows: [
+      { tag: "MAIL", path: "src/services/email.service.ts", role: "Templates HTML", info: "Sanitiza HTML (escapeHtml) e dispara convites/lembretes/equipe." },
+      { tag: "SMTP", path: "lib/email/smtp-transport.ts", role: "Nodemailer", info: "Grava na email_outbox e envia via Mailpit (dev) ou SMTP externo." },
+      { tag: "PDF", path: "lib/reports/data-collector & pdf", role: "Relatórios A4", info: "Consolida métricas zero-discrepância e gera relatórios executivos." },
+      { tag: "FS", path: "lib/storage/local-storage.ts", role: "SHA-256", info: "Salva uploads em disco validando MIME, tamanho e checksum SHA-256." }
+    ]
+  },
+  {
+    id: "jobs_layer",
+    layer: 4,
+    title: "jobs/ & validation-center",
+    sub: "Automações e auditoria de requisitos",
+    x: 1385, y: 780,
+    flows: ["rsvp", "ci"],
+    desc: "Executa rotinas programadas em segundo plano e alimenta o motor interativo de validação dos 71 requisitos (/validation).",
+    rows: [
+      { tag: "JOB", path: "daily-aggregate.ts · cleanup.ts", role: "Cron Jobs", info: "Agrega métricas diárias e limpa tokens/sessões expirados." },
+      { tag: "JOB", path: "pending-invites.ts · calendar", role: "Lembretes/.ics", info: "Envia lembretes (RN-017) e sincroniza calendários com log em DB." },
+      { tag: "TCC", path: "lib/validation-center/", role: "71 Requisitos", info: "Motor que executa as 5 jornadas integradas e testes reais." }
+    ]
+  },
+
+  // CAMADA 5: PERSISTÊNCIA, DOCKER & QA
+  {
+    id: "db_postgres",
+    layer: 5,
+    title: "lib/db/ & database/",
+    sub: "PostgreSQL 16 + PGlite + SQL",
+    x: 140, y: 1046,
+    flows: ["auth", "rbac", "rsvp", "fin", "ci"],
+    desc: "Pool de conexões PostgreSQL 16 com fallback embutido PGlite e migrações SQL oficiais (substituindo o legado Supabase).",
+    rows: [
+      { tag: "PG", path: "lib/db/postgres.ts · pg-client.ts", role: "pg + PGlite", info: "Injeta SET LOCAL app.current_user_id por transação e garante resiliência." },
+      { tag: "SQL", path: "001_init_planeja_plus.sql", role: "Schema Core", info: "Users, sessions, events, guests, items, outbox, storage e mat. views." },
+      { tag: "SQL", path: "002_rbac_and_collaboration.sql", role: "Schema RBAC", info: "5 papéis, permissões granulares, event_audit_logs e ownership." },
+      { tag: "SQL", path: "001_demo_seed.sql", role: "Seed Inicial", info: "Popula conta demo@planeja.app e dados iniciais de validação." }
+    ]
+  },
+  {
+    id: "docker_infra",
+    layer: 5,
+    title: "docker-compose & Dockerfile",
+    sub: "Infraestrutura containerizada",
+    x: 680, y: 1046,
+    flows: ["auth", "rsvp", "ci"],
+    desc: "Orquestra 4 serviços isolados na rede planeja-internal com volumes persistentes e healthcheck antes de subir a aplicação.",
+    rows: [
+      { tag: "IMG", path: "Dockerfile (3 estágios)", role: "node:22-alpine", info: "Build de produção Next.js rodando como usuário não-root (nextjs)." },
+      { tag: "SVC", path: "postgres:16.4-alpine", role: "Porta 5432", info: "Banco planeja_plus preso a 127.0.0.1 com volume planeja_plus_pgdata." },
+      { tag: "SVC", path: "axllent/mailpit:v1.21.4", role: "1025 / 8025", info: "Captura SMTP local na porta 1025 e interface web em localhost:8025." },
+      { tag: "VOL", path: "storage/uploads · pgadmin", role: "Persistência", info: "Armazena fotos locais e oferece pgAdmin opcional na porta 5050." }
+    ]
+  },
+  {
+    id: "qa_ci",
+    layer: 5,
+    title: "tests/, scripts/ & .github/",
+    sub: "Qualidade contínua (96/96 testes)",
+    x: 1220, y: 1046,
+    flows: ["ci"],
+    desc: "Suítes automatizadas, auditoria visual com Playwright, scripts de backup e pipeline CI executado a cada push/pull request.",
+    rows: [
+      { tag: "TST", path: "tests/*.test.js (12 suítes)", role: "96/96 Aprovados", info: "Valida RN-001..018, RF-001..043, RNF, RBAC, PDF e PostgreSQL local." },
+      { tag: "CI", path: ".github/workflows/ci.yml", role: "GitHub Actions", info: "Executa tsc --noEmit, ESLint e npm test automaticamente." },
+      { tag: "OPS", path: "scripts/ (db-setup, backup, e2e)", role: "Playwright/DB", info: "Scripts de setup do banco, backup/restore e auditoria E2E Chromium." }
+    ]
+  }
+];
+
+const CONNECTIONS = [
+  { from: "app_pages", to: "middleware", kind: "sec", flows: ["auth", "rbac", "rsvp"] },
+  { from: "components", to: "server_actions", kind: "std", flows: ["rbac", "fin"] },
+  { from: "components", to: "api_routes", kind: "std", flows: ["rsvp", "fin"] },
+  { from: "stores_ctx", to: "app_pages", kind: "std", flows: ["auth", "rbac", "fin"] },
+  { from: "middleware", to: "edge_sec", kind: "sec", flows: ["auth", "rbac", "rsvp"] },
+  { from: "middleware", to: "server_actions", kind: "sec", flows: ["rbac"] },
+  { from: "middleware", to: "api_routes", kind: "sec", flows: ["auth", "rbac", "rsvp"] },
+  { from: "server_actions", to: "domain_zod", kind: "data", flows: ["rbac", "fin"] },
+  { from: "server_actions", to: "auth_rbac", kind: "sec", flows: ["rbac"] },
+  { from: "server_actions", to: "services_io", kind: "data", flows: ["fin"] },
+  { from: "api_routes", to: "domain_zod", kind: "data", flows: ["rsvp", "fin"] },
+  { from: "api_routes", to: "auth_rbac", kind: "sec", flows: ["auth", "rbac"] },
+  { from: "api_routes", to: "services_io", kind: "std", flows: ["rsvp", "fin"] },
+  { from: "api_routes", to: "jobs_layer", kind: "infra", flows: ["rsvp", "ci"] },
+  { from: "domain_zod", to: "db_postgres", kind: "data", flows: ["rbac", "rsvp", "fin"] },
+  { from: "auth_rbac", to: "db_postgres", kind: "sec", flows: ["auth", "rbac"] },
+  { from: "services_io", to: "db_postgres", kind: "data", flows: ["rsvp", "fin"] },
+  { from: "services_io", to: "docker_infra", kind: "infra", flows: ["rsvp"] },
+  { from: "jobs_layer", to: "db_postgres", kind: "infra", flows: ["rsvp", "ci"] },
+  { from: "db_postgres", to: "docker_infra", kind: "infra", flows: ["auth", "rsvp", "ci"] },
+  { from: "qa_ci", to: "db_postgres", kind: "infra", flows: ["ci"] },
+  { from: "qa_ci", to: "docker_infra", kind: "infra", flows: ["ci"] }
+];
+
+const FLOW_DESCRIPTIONS = {
+  all: {
+    badge: "VISÃO COMPLETA",
+    title: "Monólito Modular em 5 Camadas",
+    desc: "Visualização completa da estrutura de pastas e do caminho que cada requisição percorre: Apresentação → Borda → Aplicação → Domínio/Serviços → PostgreSQL 16 + Docker Compose."
+  },
+  auth: {
+    badge: "FLUXO 1",
+    title: "Login, Hash Scrypt & Sessão JWT",
+    desc: "1) Usuário envia credenciais em app/login → 2) middleware.ts aplica rate limit → 3) /api/auth/login aciona auth-service.ts + Scrypt (password.ts) → 4) Grava sessão em user_sessions e devolve cookie HttpOnly validado depois na borda por edge-jwt.ts."
+  },
+  rbac: {
+    badge: "FLUXO 2",
+    title: "Criação de Evento & Governança RBAC",
+    desc: "1) Organizador interage com app/event/[id] e EventTeamManager → 2) Middleware checa JWT → 3) Server Actions / API verificam papel em lib/domain/rbac.ts + rbac-guard.ts → 4) PostgreSQL grava via SET LOCAL app.current_user_id, trigger de owner e event_audit_logs."
+  },
+  rsvp: {
+    badge: "FLUXO 3",
+    title: "Convite por E-mail (Mailpit) & RSVP Público",
+    desc: "1) Disparo passa por email.service.ts + smtp-transport.ts → 2) Mailpit (Docker) captura localmente e audita em email_outbox → 3) Convidado abre /confirm/[token] sem login → 4) Rate limit + Zod validam resposta → 5) Grava presença e acompanhantes no PostgreSQL."
+  },
+  fin: {
+    badge: "FLUXO 4",
+    title: "Orçamento, Rateio & Relatório PDF A4",
+    desc: "1) Lançamentos em ItemsList → 2) app/actions/items.ts valida via Zod e RBAC financeiro → 3) business-rules.ts e triggers calculam saldo previsto vs. rateio → 4) data-collector.ts e components/reports/ geram PDF A4 com discrepância zero."
+  },
+  ci: {
+    badge: "FLUXO 5",
+    title: "Infraestrutura Docker & Integração Contínua",
+    desc: "1) docker-compose.yml sobe postgres, mailpit e app multi-stage (Dockerfile) após healthcheck → 2) .github/workflows/ci.yml roda tsc, ESLint e as 12 suítes em tests/ (96/96 aprovados) usando PostgreSQL/PGlite."
+  }
+};
+
+const layerColors = { 1: "#0F766E", 2: "#DC2626", 3: "#2563EB", 4: "#7C3AED", 5: "#D97706" };
+
+const nodesLayer = document.getElementById("nodes-layer");
+const svgLayer = document.getElementById("arch-svg");
+const nodeListEl = document.getElementById("node-list");
+const stageWrap = document.getElementById("stage-wrap");
+const archCanvas = document.getElementById("arch-canvas");
+const tooltip = document.getElementById("hover-tooltip");
+
+let scale = 0.72;
+let panX = 24;
+let panY = 20;
+let selectedModuleId = null;
+let currentFlow = "all";
+
+function applyTransform() {
+  archCanvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+  document.getElementById("zoom-readout").textContent = `${Math.round(scale * 100)}%`;
+}
+
+function showTooltip(e, badge, title, body, meta) {
+  tooltip.innerHTML = `
+    <span class="tooltip-badge">${badge}</span>
+    <div class="tooltip-title">${title}</div>
+    <div>${body}</div>
+    ${meta ? `<div class="tooltip-meta">${meta}</div>` : ""}
+  `;
+  tooltip.style.display = "block";
+  moveTooltip(e);
+}
+
+function moveTooltip(e) {
+  const pad = 14;
+  const rect = tooltip.getBoundingClientRect();
+  let left = e.clientX + pad;
+  let top = e.clientY + pad;
+  if (left + rect.width > window.innerWidth - 10) left = e.clientX - rect.width - pad;
+  if (top + rect.height > window.innerHeight - 10) top = e.clientY - rect.height - pad;
+  tooltip.style.left = `${Math.max(8, left)}px`;
+  tooltip.style.top = `${Math.max(8, top)}px`;
+}
+
+function hideTooltip() {
+  tooltip.style.display = "none";
+}
+
+function buildModules() {
+  nodesLayer.innerHTML = "";
+  MODULES.forEach((m) => {
+    const card = document.createElement("div");
+    card.className = "mod-card";
+    card.id = `mod-${m.id}`;
+    card.style.left = `${m.x}px`;
+    card.style.top = `${m.y}px`;
+
+    const head = document.createElement("div");
+    head.className = `mod-head l${m.layer}`;
+    head.innerHTML = `
+      <div class="mod-title-wrap">
+        <span class="mod-name">${m.title}</span>
+        <span class="mod-sub">${m.sub}</span>
+      </div>
+      <button class="zoom-btn" type="button">Zoom</button>
+    `;
+
+    head.addEventListener("mouseenter", (e) => {
+      if (currentFlow === "all" && !selectedModuleId) highlightModule(m.id);
+      showTooltip(e, `CAMADA ${m.layer} · MÓDULO`, m.title, m.desc, "Clique para travar no inspetor · Use Zoom para aproximar");
+    });
+    head.addEventListener("mousemove", moveTooltip);
+    head.addEventListener("mouseleave", () => {
+      hideTooltip();
+      refreshHighlights();
+    });
+    head.addEventListener("click", (e) => {
+      if (e.target.closest(".zoom-btn")) {
+        e.stopPropagation();
+        zoomToModule(m.id);
+        return;
+      }
+      selectedModuleId = selectedModuleId === m.id ? null : m.id;
+      currentFlow = "all";
+      document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b.dataset.flow === "all"));
+      updateInspector(selectedModuleId);
+      refreshHighlights();
+      renderSidebarList(document.getElementById("search-input").value);
+    });
+
+    const ul = document.createElement("ul");
+    ul.className = "mod-rows";
+
+    m.rows.forEach((r) => {
+      const li = document.createElement("li");
+      li.className = "mod-row";
+      li.innerHTML = `
+        <div class="row-gutter">${r.tag}</div>
+        <div class="row-body">
+          <span class="row-path">${r.path}</span>
+          <span class="row-role">${r.role}</span>
+        </div>
+      `;
+      li.addEventListener("mouseenter", (e) => {
+        e.stopPropagation();
+        showTooltip(e, `${r.tag} · CAMADA ${m.layer}`, r.path, r.info, `Pertence ao bloco: ${m.title}`);
+      });
+      li.addEventListener("mousemove", moveTooltip);
+      li.addEventListener("mouseleave", hideTooltip);
+      ul.appendChild(li);
+    });
+
+    card.appendChild(head);
+    card.appendChild(ul);
+    nodesLayer.appendChild(card);
+  });
+}
+
+function drawConnections() {
+  const palette = { std: "#475569", sec: "#2563EB", data: "#0F766E", infra: "#D97706" };
+  svgLayer.innerHTML = `
+    <defs>
+      ${Object.entries(palette)
+        .map(
+          ([kind, color]) => `
+        <marker id="arr-${kind}" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+          <path d="M 1 2 L 10 6 L 1 10 z" fill="${color}" />
+        </marker>
+      `
+        )
+        .join("")}
+    </defs>
+  `;
+
+  const pos = {};
+  MODULES.forEach((m) => {
+    const el = document.getElementById(`mod-${m.id}`);
+    pos[m.id] = { x: m.x, y: m.y, w: el.offsetWidth, h: el.offsetHeight };
+  });
+
+  CONNECTIONS.forEach((c) => {
+    const a = pos[c.from];
+    const b = pos[c.to];
+    if (!a || !b) return;
+
+    let ax = a.x + a.w / 2;
+    let bx = b.x + b.w / 2;
+    let ay, by;
+
+    if (a.y + a.h < b.y) {
+      ay = a.y + a.h;
+      by = b.y;
+    } else if (b.y + b.h < a.y) {
+      ay = a.y;
+      by = b.y + b.h;
+    } else {
+      ay = a.y + a.h / 2;
+      by = b.y + b.h / 2;
+      if (a.x + a.w < b.x) {
+        ax = a.x + a.w;
+        bx = b.x;
+      } else {
+        ax = a.x;
+        bx = b.x + b.w;
+      }
+    }
+
+    const dy = Math.abs(by - ay);
+    const dx = Math.abs(bx - ax);
+    const d =
+      dy > 30
+        ? `M ${ax} ${ay} C ${ax} ${(ay + by) / 2}, ${bx} ${(ay + by) / 2}, ${bx} ${by}`
+        : `M ${ax} ${ay} C ${(ax + bx) / 2} ${ay}, ${(ax + bx) / 2} ${by}, ${bx} ${by}`;
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", `rel-path ${c.kind}`);
+    path.setAttribute("marker-end", `url(#arr-${c.kind})`);
+    path.dataset.from = c.from;
+    path.dataset.to = c.to;
+    path.dataset.flows = c.flows.join(",");
+    svgLayer.appendChild(path);
+  });
+}
+
+function highlightModule(id) {
+  const connected = new Set([id]);
+  CONNECTIONS.forEach((c) => {
+    if (c.from === id) connected.add(c.to);
+    if (c.to === id) connected.add(c.from);
+  });
+
+  document.querySelectorAll(".mod-card").forEach((el) => {
+    const mid = el.id.replace("mod-", "");
+    el.classList.remove("highlighted", "dimmed", "focused");
+    if (mid === id) el.classList.add("focused");
+    else if (connected.has(mid)) el.classList.add("highlighted");
+    else el.classList.add("dimmed");
+  });
+
+  document.querySelectorAll(".rel-path").forEach((p) => {
+    p.classList.remove("highlighted", "dimmed");
+    if (p.dataset.from === id || p.dataset.to === id) p.classList.add("highlighted");
+    else p.classList.add("dimmed");
+  });
+}
+
+function highlightFlow(flow) {
+  document.querySelectorAll(".mod-card").forEach((el) => {
+    const mid = el.id.replace("mod-", "");
+    const m = MODULES.find((x) => x.id === mid);
+    el.classList.remove("highlighted", "dimmed", "focused");
+    if (m.flows.includes(flow)) el.classList.add("highlighted");
+    else el.classList.add("dimmed");
+  });
+
+  document.querySelectorAll(".rel-path").forEach((p) => {
+    const flows = (p.dataset.flows || "").split(",");
+    p.classList.remove("highlighted", "dimmed");
+    if (flows.includes(flow)) p.classList.add("highlighted");
+    else p.classList.add("dimmed");
+  });
+}
+
+function refreshHighlights() {
+  if (currentFlow !== "all") {
+    highlightFlow(currentFlow);
+    return;
+  }
+  if (selectedModuleId) {
+    highlightModule(selectedModuleId);
+    return;
+  }
+  document.querySelectorAll(".mod-card").forEach((el) => el.classList.remove("highlighted", "dimmed", "focused"));
+  document.querySelectorAll(".rel-path").forEach((p) => p.classList.remove("highlighted", "dimmed"));
+}
+
+function updateInspector(id) {
+  const badge = document.getElementById("insp-badge");
+  const title = document.getElementById("insp-title");
+  const desc = document.getElementById("insp-desc");
+  const relsEl = document.getElementById("insp-rels");
+
+  if (!id) {
+    const info = FLOW_DESCRIPTIONS[currentFlow] || FLOW_DESCRIPTIONS.all;
+    badge.textContent = info.badge;
+    title.textContent = info.title;
+    desc.textContent = info.desc;
+    relsEl.innerHTML = `<p class="insp-desc" style="font-size:12px;">Clique em qualquer bloco no diagrama para listar suas conexões diretas.</p>`;
+    return;
+  }
+
+  const m = MODULES.find((x) => x.id === id);
+  badge.textContent = `CAMADA ${m.layer}`;
+  title.textContent = m.title;
+  desc.textContent = m.desc;
+
+  const conns = CONNECTIONS.filter((c) => c.from === id || c.to === id);
+  relsEl.innerHTML = conns
+    .map((c) => {
+      const otherId = c.from === id ? c.to : c.from;
+      const other = MODULES.find((x) => x.id === otherId);
+      const dir = c.from === id ? "→ Envia para" : "← Recebe de";
+      return `<div class="conn-chip" data-jump="${otherId}">
+        <span>${dir} <strong>${other.title}</strong></span>
+        <span style="font-family:var(--font-mono);font-size:10px;color:#64748B;">C${other.layer}</span>
+      </div>`;
+    })
+    .join("");
+
+  relsEl.querySelectorAll(".conn-chip").forEach((chip) => {
+    chip.addEventListener("click", () => zoomToModule(chip.dataset.jump));
+  });
+}
+
+function zoomToModule(id) {
+  const m = MODULES.find((x) => x.id === id);
+  const el = document.getElementById(`mod-${id}`);
+  if (!m || !el) return;
+  const rect = stageWrap.getBoundingClientRect();
+  scale = 1.05;
+  panX = rect.width / 2 - (m.x + el.offsetWidth / 2) * scale;
+  panY = rect.height / 2 - (m.y + el.offsetHeight / 2) * scale;
+  applyTransform();
+  selectedModuleId = id;
+  currentFlow = "all";
+  document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b.dataset.flow === "all"));
+  updateInspector(id);
+  refreshHighlights();
+  renderSidebarList(document.getElementById("search-input").value);
+}
+
+function fitAll() {
+  const rect = stageWrap.getBoundingClientRect();
+  const sx = (rect.width - 40) / 1860;
+  const sy = (rect.height - 40) / 1280;
+  scale = Math.max(0.4, Math.min(0.95, Math.min(sx, sy)));
+  panX = Math.max(12, (rect.width - 1860 * scale) / 2);
+  panY = Math.max(12, (rect.height - 1280 * scale) / 2);
+  applyTransform();
+}
+
+function renderSidebarList(query = "") {
+  const q = query.trim().toLowerCase();
+  const filtered = MODULES.filter((m) => {
+    if (!q) return true;
+    return (
+      m.title.toLowerCase().includes(q) ||
+      m.sub.toLowerCase().includes(q) ||
+      m.rows.some((r) => r.path.toLowerCase().includes(q) || r.role.toLowerCase().includes(q))
+    );
+  });
+
+  nodeListEl.innerHTML = "";
+  filtered.forEach((m) => {
+    const item = document.createElement("div");
+    item.className = `list-item ${selectedModuleId === m.id ? "selected" : ""}`;
+    item.innerHTML = `
+      <span style="display:flex;align-items:center;min-width:0;">
+        <span class="layer-dot" style="background:${layerColors[m.layer]}"></span>
+        <span style="font-family:var(--font-mono);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${m.title}</span>
+      </span>
+      <span style="font-family:var(--font-mono);font-size:10px;color:#64748B;">C${m.layer}</span>
+    `;
+    item.addEventListener("click", () => zoomToModule(m.id));
+    nodeListEl.appendChild(item);
+  });
+}
+
+// Pan & Zoom
+let isPanning = false;
+let panStartX = 0;
+let panStartY = 0;
+
+stageWrap.addEventListener("mousedown", (e) => {
+  if (e.target.closest(".mod-card") || e.target.closest(".canvas-controls") || e.target.closest(".legend-overlay")) return;
+  isPanning = true;
+  panStartX = e.clientX - panX;
+  panStartY = e.clientY - panY;
+  stageWrap.classList.add("panning");
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isPanning) return;
+  panX = e.clientX - panStartX;
+  panY = e.clientY - panStartY;
+  applyTransform();
+});
+
+window.addEventListener("mouseup", () => {
+  isPanning = false;
+  stageWrap.classList.remove("panning");
+});
+
+stageWrap.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const rect = stageWrap.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  const nextScale = Math.max(0.35, Math.min(1.6, scale * factor));
+  panX = mx - ((mx - panX) / scale) * nextScale;
+  panY = my - ((my - panY) / scale) * nextScale;
+  scale = nextScale;
+  applyTransform();
+}, { passive: false });
+
+document.getElementById("btn-zoom-in").addEventListener("click", () => {
+  scale = Math.min(1.6, scale + 0.12);
+  applyTransform();
+});
+document.getElementById("btn-zoom-out").addEventListener("click", () => {
+  scale = Math.max(0.35, scale - 0.12);
+  applyTransform();
+});
+document.getElementById("btn-fit").addEventListener("click", fitAll);
+document.getElementById("btn-reset").addEventListener("click", () => {
+  selectedModuleId = null;
+  currentFlow = "all";
+  document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b.dataset.flow === "all"));
+  updateInspector(null);
+  refreshHighlights();
+  renderSidebarList(document.getElementById("search-input").value);
+  fitAll();
+});
+
+document.querySelectorAll(".flow-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    currentFlow = btn.dataset.flow;
+    selectedModuleId = null;
+    document.querySelectorAll(".flow-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    updateInspector(null);
+    refreshHighlights();
+    renderSidebarList(document.getElementById("search-input").value);
+  });
+});
+
+document.getElementById("search-input").addEventListener("input", (e) => renderSidebarList(e.target.value));
+
+window.addEventListener("resize", () => {
+  fitAll();
+  drawConnections();
+});
+
+buildModules();
+renderSidebarList();
+setTimeout(() => {
+  drawConnections();
+  fitAll();
+}, 40);
+</script>
+</body>
+</html>
